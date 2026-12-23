@@ -56,8 +56,9 @@ router mode with big + small model; smart routing with a badge; fleet pool
 with policies, privacy and audit; fit/overflow planner; LAN peers; phone
 workers and batch jobs; benchmark CLI; MSIX sideload; docs.
 
-Not in v1.0: NPU support (no device to validate), a custom memory engine,
-cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.
+Not in v1.0: NPU support beyond the backend abstraction (device availability
+varies), a custom memory engine, cloud backends, multi-user LAN serving, a
+benchmarks UI, Store submission.
 
 ## Definition of done
 
@@ -75,8 +76,9 @@ cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.
 | --- | --- |
 | Upstream Llama-Windows moves fast; fork drift | Keep changes in new projects, sync monthly, upstream the routing feature |
 | Porting Python logic to C# drifts | Golden tests comparing Python and C# on the same inputs |
-| 12 GB VRAM with two models | Planner refuses bad loads, LRU unload, q8_0 KV, context presets |
-| No NPU on the dev machine | Keep the backend abstraction; test on OpenVINO CPU/iGPU; document the NPU path |
+| Entry/mid-tier VRAM (8-16 GB) with two models | Planner refuses bad loads, LRU unload, q8_0 KV, context presets |
+| NPUs are optional and vary by device | Keep the backend abstraction; test on OpenVINO CPU/iGPU; document the NPU path |
+| Hardware claims age badly | Benchmark per device profile and show measured numbers, never marketing ones |
 | Scope creep | The v1.0 cut list above; everything else goes to the backlog |
 
 ## Next steps

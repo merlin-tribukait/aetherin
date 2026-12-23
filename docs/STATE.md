@@ -8,16 +8,19 @@ improved from a truthful baseline instead of memory.
 ### Repository
 - `merlin-tribukait/aetherin` - this repo. Previously empty (README, LICENSE,
   .gitignore, "Initial commit"). Now a docs-first project:
-  - `docs/` with the state, plan, UI, design and architecture documents.
+  - `docs/` with the state, plan, system tiers, UI, design and architecture
+    documents.
   - `tools/build_docs.py` - Markdown to static HTML using the Aetherin design.
   - `assets/` - fonts (`archivo`, `darkerGrotesque`, `berkeleyMono`), CSS,
     `mermaid.min.js` (offline diagram rendering).
-  - `site/` - generated documentation site.
+  - `site/` - generated documentation site (git-ignored).
+  - `gh-pages` branch - the generated site is published there and served by
+    GitHub Pages.
 - License: GNU GPL-3.0 (`LICENSE`).
 
 ### Design system
-- `aetherin-hq/design` cloned to `D:\llama\aetherin-design` - the canonical
-  design repository (imported from GitLab `orga-aether-games-priv/design`).
+- `aetherin-hq/design` (canonical design repository) - cloned locally as a
+  sibling checkout.
 - It contains `DESIGN-Collection/` (brand assets, tokens, component overviews,
   the Aetheris web/desktop/mobile/CLI mockups) and `DESIGNs/` (a living
   design-system portal generator with per-project docs and tokens).
@@ -30,12 +33,12 @@ improved from a truthful baseline instead of memory.
   (`/var/www/coming-soon/aetherin/logo.svg`, also served as
   `aetherin.org/assets/aetherin-full.png`), stored in `assets/brand/`
   (`aetherin-crest.svg`, `favicon.svg`, `aetherin-full.png`). Its palette is
-  cyan `#38E8FF` to violet `#8B6BFF`; the UI accent stays the design system's
-  orange. Note: aetherin.org currently shows a "CANCELED" project portal, so
+  cyan `#38E8FF` to violet `#8B6BFF`, which is the accent used across the docs
+  site. Note: aetherin.org currently shows a "CANCELED" project portal, so
   the crest is the only thing taken from it.
 
 ### Reference documentation (outside this repo)
-- At `D:\llama\llama-rebuild\docs\`:
+- In the companion `llama-rebuild` docs set:
   - `Llama-Windows.md` (the Windows Llama app, 333 files inspected)
   - `llama.cpp.md` (inference engine, 5,328 files)
   - `strata.md` (inference engine + app, 10,409 files)
@@ -44,11 +47,14 @@ improved from a truthful baseline instead of memory.
   - `diagrams.md`, `README.md`, inventories.
 
 ### Local hardware / software baseline
-- Windows 11 machine, 20 logical CPUs, ~32 GB RAM.
-- NVIDIA GeForce RTX 5070, 12 GB VRAM (CUDA 13.5 toolkit installed).
-- Intel iGPU present; **no NPU detected**.
-- llama.cpp CUDA build b13665 available at `C:\Users\HACK\.llama\llamacpp`.
-- Models: Qwopus3.5-9B-Coder Q5_K_M (~6.5 GB), LFM2.5-1.2B router (~0.7 GB).
+- Hardware classes are described in `SYSTEM-TIERS.md` (Low / Medium / High).
+  The reference development machine is a **Medium**-tier system.
+- Platform baseline: Windows 11, x64, a recent NVIDIA/Intel/AMD GPU or Apple
+  Silicon for the cross-platform targets.
+- Engines used during development: llama.cpp (CUDA/Vulkan/SYCL/CPU builds),
+  OpenVINO for iGPU/NPU where available.
+- Models used during development: a 9B-class instruction/coder model and a
+  ~1B router model, plus small embedding/vision side models where supported.
 
 ## Decisions made so far
 
@@ -76,4 +82,5 @@ improved from a truthful baseline instead of memory.
   Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
   intended for distribution?
 - Should the phone-worker Python scripts live here or in PocketFleet?
-- Do we ship the docs site publicly (GitHub Pages) or keep it local?
+- Which tier is the minimum supported target for v1.0 (see `SYSTEM-TIERS.md`)?
+- Resolved: the docs site is published on GitHub Pages (`gh-pages` branch).

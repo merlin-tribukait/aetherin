@@ -25,6 +25,7 @@ aetherin/
 ├─ docs/                  # source documentation (Markdown)
 │  ├─ STATE.md            # where the project stands right now
 │  ├─ PLAN.md             # realistic plan and milestones
+│  ├─ SYSTEM-TIERS.md     # Low / Medium / High hardware tiers
 │  ├─ UI.md               # UI structure and screens
 │  ├─ DESIGN.md           # design system reference
 │  └─ ARCHITECTURE.md     # target architecture and project structure

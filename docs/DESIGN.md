@@ -1,8 +1,7 @@
 # Design system
 
 Sourced from `aetherin-hq/design` (canonical). This document is the digest used
-by the docs site; the full sources live in `D:\llama\aetherin-design` and the
-design repo is the source of truth.
+by the docs site; the design repository is the source of truth.
 
 ## Tokens
 
@@ -87,11 +86,11 @@ cyan/violet, not either of those.
 
 ## Where the design sources live
 
-- `D:\llama\aetherin-design\DESIGNs\static\system.css` - full token set and
-  components.
-- `D:\llama\aetherin-design\DESIGNs\static\fonts\` - the woff2 fonts copied
-  into `assets/fonts/`.
-- `D:\llama\aetherin-design\DESIGNs\projects\aetheris\docs\references\` -
-  DESIGN.md, COMPONENTS.md, INTERACTIONS.md, LAYOUT.md, VISUAL_GUIDE.md.
-- `D:\llama\aetherin-design\DESIGN-Collection\02-Merlin-Tribukait\06_design_tokens\` -
-  brand tokens (CSS, JSON, Tailwind preset).
+In the `aetherin-hq/design` checkout:
+
+- `DESIGNs/static/system.css` - full token set and components.
+- `DESIGNs/static/fonts/` - the woff2 fonts copied into `assets/fonts/`.
+- `DESIGNs/projects/aetheris/docs/references/` - DESIGN.md, COMPONENTS.md,
+  INTERACTIONS.md, LAYOUT.md, VISUAL_GUIDE.md.
+- `DESIGN-Collection/02-Merlin-Tribukait/06_design_tokens/` - brand tokens
+  (CSS, JSON, Tailwind preset).
