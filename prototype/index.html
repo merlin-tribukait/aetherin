@@ -307,13 +307,27 @@ const TIERS = {
   medium: {label:"Medium", big:"qwen2.5-9b-instruct (Q5)",  gpu:"6.1/12.2 GB", tok:[20,90], ctx:"16–64k", note:"Gaming laptop / mainstream desktop · dGPU 8–16 GB · 32 GB RAM"},
   high:   {label:"High",   big:"qwen2.5-32b-instruct (Q4)", gpu:"18/24 GB", tok:[30,120], ctx:"128k+", note:"Workstation · dGPU 24 GB+ · 64–128 GB RAM"}
 };
-const state = {
-  tier:"medium", loaded:"big", // model id currently loaded (single source of truth)
-  models:[
-    {id:"big",    name:"Qwopus 9B Coder",      params:"9B · Q5_K_M", size:"5.6 GB", role:"big",        badges:["Audio","Video"], progress:null},
-    {id:"router", name:"LFM 1.2B",             params:"1.2B · Q8_0", size:"1.3 GB", role:"router",     badges:[], progress:null},
-    {id:"vision", name:"Gemma 3 4B",           params:"4B · Q4_K_M", size:"2.6 GB", role:"vision",     badges:["Video"], progress:null},
-    {id:"embed",  name:"nomic-embed-text",     params:"137M · F16",  size:"274 MB", role:"embedding",  badges:[], progress:null}
+/* Backend: the bridge (prototype/backend/serve.py) serves this page and
+   proxies /api/* to the llama-server router. When served without the
+   bridge (e.g. GitHub Pages) every call fails fast and the UI degrades
+   to the canned demo replies, so the static embed still works. */
+async function api(path, opts = {}, timeoutMs = 60000){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch("/api/" + path, {signal: ctrl.signal, ...opts});
+    const text = await r.text();
+    let body; try { body = JSON.parse(text); } catch { body = {raw: text}; }
+    if (!r.ok) throw new Error(body.error?.message || body.raw || `HTTP ${r.status}`);
+    return body;
+  } finally { clearTimeout(timer); }
+}
+window.state = {
+  tier:"medium", loaded:null, live:false, // loaded = server model id (server is source of truth)
+  models:[], // filled from GET /api/models; demo rows used only if server unreachable
+  demoModels:[
+    {id:"demo-big", name:"Qwopus 9B Coder", params:"9B · Q5_K_M", size:"5.6 GB", role:"big", badges:["Audio","Video"], progress:null},
+    {id:"demo-router", name:"LFM 1.2B", params:"1.2B · Q8_0", size:"1.3 GB", role:"router", badges:[], progress:null}
   ],
   families:[
     {name:"llama-3.1",   sizes:"8B · 70B · 405B", desc:"Meta's open-weight instruction family — strong general chat and code.", dl:0},
@@ -330,23 +344,68 @@ const state = {
     {name:"bge-reranker-base",        meta:"568M · F16 · 1.1 GB · GGUF", dl:0}
   ]
 };
+const state = window.state; // local alias for brevity
 const $ = s => document.querySelector(s);
 const loadedModel = () => state.models.find(m => m.id === state.loaded) || null;
+const modelById = id => state.models.find(m => m.id === id) || null;
+function displayName(id){
+  const m = modelById(id); return m ? m.name : id;
+}
+async function refreshModels(){
+  try {
+    const data = await api("models", {}, 10000);
+    const prev = state.loaded;
+    state.models = (data.data || []).map(m => ({
+      id: m.id, name: prettifyModelId(m.id),
+      params: m.status?.preset?.match(/ctx-size = (\d+)/)?.[1] ? "ctx " + m.status.preset.match(/ctx-size = (\d+)/)[1] : "",
+      size: "", role: m.id.includes("1.2B") || m.id.includes("LFM") ? "router" : "big",
+      badges: (m.architecture?.input_modalities || []).includes("image") ? ["Video"] : [],
+      progress: null, serverStatus: m.status?.value
+    }));
+    const loaded = state.models.find(m => m.serverStatus === "loaded");
+    state.loaded = loaded ? loaded.id : (prev && modelById(prev) ? prev : null);
+    state.live = true;
+    return true;
+  } catch { state.live = false; state.models = state.demoModels; state.loaded = "demo-big"; return false; }
+}
+function prettifyModelId(id){
+  return id.replace(/^[^/]*\//, "").replace(/:Q[0-9_]+.*$/, "").replace(/-GGUF$/, "").replace(/[-_]/g, " ");
+}
+async function loadModel(id){
+  const m = modelById(id); if (!m) return;
+  m.progress = 0; syncSurfaces();
+  try {
+    await api("models/load", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 120000);
+    for (let i = 0; i < 40; i++){
+      await refreshModels();
+      if (modelById(id)?.serverStatus === "loaded") break;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    state.loaded = modelById(id)?.serverStatus === "loaded" ? id : state.loaded;
+  } catch (e) { /* keep previous state; syncSurfaces reflects it */ }
+  m.progress = null; syncSurfaces();
+}
+async function unloadModel(id){
+  try { await api("models/unload", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 30000); }
+  catch (e) { /* server may already have unloaded it (400) */ }
+  if (state.loaded === id) state.loaded = null;
+  await refreshModels(); syncSurfaces();
+}
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- sync: loaded state -> flyout, topbar, overlay, tray ---------- */
 function syncSurfaces(){
   const lm = loadedModel();
-  $("#flySub").textContent = lm ? `1 model loaded · ${lm.name}` : "No model loaded";
-  $("#flyStatus").textContent = lm ? `● ${lm.name} · CUDA` : "● server ready";
+  $("#flySub").textContent = lm ? `1 model loaded · ${lm.name}` : state.live ? "No model loaded" : "Demo mode · no server";
+  $("#flyStatus").textContent = lm ? `● ${lm.name} · CUDA` : state.live ? "● server ready" : "● demo mode";
   $("#ovChip").textContent = lm ? `${lm.name} · ${lm.role}` : "No model";
   $("#ovDot").classList.toggle("amber", !lm);
   $("#trayDot").classList.toggle("amber", !lm);
-  $("#trayState").textContent = lm ? "Local" : "Idle";
-  $("#srvDot").style.background = lm ? "var(--ax-success)" : "var(--ax-warning)";
-  $("#srvDot").style.boxShadow = lm ? "0 0 8px var(--ax-success)" : "0 0 8px var(--ax-warning)";
+  $("#trayState").textContent = lm ? "Local" : state.live ? "Idle" : "Demo";
+  $("#srvDot").style.background = lm ? "var(--ax-success)" : state.live ? "var(--ax-warning)" : "var(--ax-danger)";
+  $("#srvDot").style.boxShadow = lm ? "0 0 8px var(--ax-success)" : state.live ? "0 0 8px var(--ax-warning)" : "0 0 8px var(--ax-danger)";
   $("#bigPill").innerHTML = `${lm ? esc(lm.name) : "big"} <span class="caret">▾</span>`;
-  $("#gpuUse").textContent = TIERS[state.tier].gpu;
+  $("#gpuUse").textContent = state.live ? "12 GB VRAM · RTX 5070" : TIERS[state.tier].gpu;
   renderFlyModels(); renderFlyFamilies();
 }
 
@@ -362,9 +421,10 @@ function renderFlyModels(){
           ${m.badges.map(b => `<span class="chip">${b}</span>`).join("")}</div>
       </div>
       <div class="acts">
-        ${m.progress != null ? `<div class="progress"><i style="width:${m.progress}%"></i></div>
-          <button class="btn" data-dl="${m.id}">Cancel</button>` :
-          m.id === state.loaded ? `<button class="btn" data-stop="${m.id}">Stop</button>
+        ${m.progress != null ? `<div class="progress"><i style="width:50%"></i></div>
+          <span class="mut" style="font-size:12px">loading…</span>` :
+          m.serverStatus === "loading" ? `<span class="mut" style="font-size:12px">loading…</span>` :
+          m.id === state.loaded || m.serverStatus === "loaded" ? `<button class="btn" data-stop="${m.id}">Stop</button>
                       <button class="btn primary" data-chat="${m.id}">Chat</button>` :
           `<button class="btn" data-load="${m.id}">▶ Load</button>`}
       </div>
@@ -406,8 +466,8 @@ document.addEventListener("click", e => {
   const load = e.target.closest("[data-load]"), stop = e.target.closest("[data-stop]"),
         chat = e.target.closest("[data-chat]"), dl = e.target.closest("[data-dl]"),
         fdl = e.target.closest("[data-fdl]"), hdl = e.target.closest("[data-hdl]");
-  if (load){ const m = state.models.find(x => x.id === load.dataset.load); m.progress = 0; state._dl = startDownload(()=>m.progress, v=>m.progress=v, ()=>{ m.progress=null; state.loaded=m.id; syncSurfaces(); }); }
-  if (stop){ state.loaded = null; syncSurfaces(); }
+  if (load){ const m = state.models.find(x => x.id === load.dataset.load); if (m) loadModel(m.id); }
+  if (stop){ const m = state.models.find(x => x.id === stop.dataset.stop); if (m) unloadModel(m.id); }
   if (chat){ switchView("chat"); $("#flyout").classList.add("hidden"); $("#trayBtn").classList.remove("on"); }
   if (dl){ const m = state.models.find(x => x.id === dl.dataset.dl); if (m && state._dl){ clearInterval(state._dl); m.progress = null; syncSurfaces(); } }
   if (fdl){ const f = state.families[+fdl.dataset.fdl]; f.dl = f.dl ? 0 : 1;
@@ -480,9 +540,9 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-tier]"); if (t){ state.tier = t.dataset.tier;
     document.querySelectorAll("#tierSeg button").forEach(b => b.classList.toggle("on", b === t));
     renderHome(); syncSurfaces(); }
-  if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big"); state.loaded = m.id; syncSurfaces(); }
-  if (e.target.id === "startAll"){ state.loaded = state.models.find(x => x.role === "big").id; syncSurfaces(); }
-  if (e.target.id === "stopAll"){ state.loaded = null; syncSurfaces(); }
+  if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
+  if (e.target.id === "startAll"){ const m = state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
+  if (e.target.id === "stopAll"){ const ids = state.models.filter(x => x.serverStatus === "loaded").map(x => x.id); ids.forEach(unloadModel); }
 });
 
 /* ----- Chat ----- */
@@ -507,9 +567,43 @@ function routeFor(text){
   const t = text.toLowerCase();
   const code = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(t);
   const chat = /\b(hi|hello|hey|who are you|what can you do)\b/.test(t);
-  return code ? {to:"big · BIG", via:"llm-router+keyword", note:"code keyword matched"}
-       : chat ? {to:"router · LFM 1.2B", via:"llm-router", note:"short conversational turn"}
-       : {to:"big · BIG", via:"llm-router", note:"router confidence 0.87"};
+  const big = state.models.find(m => m.role === "big") || state.models[0];
+  const router = state.models.find(m => m.role === "router");
+  const pick = code ? big : chat ? (router || big) : big;
+  return {model: pick?.id || null, to: pick ? `${pick.name} · ${pick.role.toUpperCase()}` : "big · BIG",
+          via: code ? "llm-router+keyword" : "llm-router",
+          note: code ? "code keyword matched" : chat ? "short conversational turn" : "router confidence 0.87"};
+}
+async function streamChat(modelId, text, bodyEl, metaEl){
+  const ctrl = new AbortController();
+  const resp = await fetch("/api/v1/chat/completions", {
+    signal: ctrl.signal, method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({model: modelId, messages: [{role: "user", content: text}], stream: true, temperature: 0.3})
+  });
+  if (!resp.ok || !resp.body) throw new Error("chat request failed: " + resp.status);
+  const reader = resp.body.getReader(), decoder = new TextDecoder();
+  let buf = "", full = "", timings = null;
+  for (;;){
+    const {done, value} = await reader.read(); if (done) break;
+    buf += decoder.decode(value, {stream: true});
+    let idx;
+    while ((idx = buf.indexOf("\n\n")) >= 0){
+      const raw = buf.slice(0, idx).trim(); buf = buf.slice(idx + 2);
+      if (!raw.startsWith("data:")) continue;
+      const payload = raw.slice(5).trim();
+      if (payload === "[DONE]") continue;
+      try {
+        const chunk = JSON.parse(payload);
+        const delta = chunk.choices?.[0]?.delta || {};
+        if (delta.content){ full += delta.content; bodyEl.textContent = full; }
+        if (chunk.timings) timings = chunk.timings;
+      } catch { /* partial line */ }
+    }
+  }
+  if (metaEl) metaEl.textContent = timings
+    ? `${timings.predicted_per_second.toFixed(0)} tok/s · ${timings.predicted_n} tok · CUDA · local`
+    : "streamed · local";
+  return full;
 }
 const REPLIES = {
   code:"Here is a clean, working approach — I kept it dependency-free and named the moving parts so the intent is obvious at a glance. Want me to adapt it to a specific language or framework?",
@@ -523,16 +617,13 @@ function streamInto(el, text, done){
     if (i >= text.length){ clearInterval(timer); done && done(); }
   }, 18);
 }
-$("#chatForm").addEventListener("submit", e => {
+$("#chatForm").addEventListener("submit", async e => {
   e.preventDefault();
   const inp = $("#chatInput"), text = inp.value.trim(); if (!text) return;
   inp.value = ""; $("#chatSend").disabled = true;
   const box = $("#msgs");
   box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(text)}</div></div>`);
-  const r = routeFor(text), t = TIERS[state.tier];
-  const tok = Math.round(t.tok[0] + Math.random() * (t.tok[1] - t.tok[0]));
-  const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
-              : /\b(hi|hello|hey|who are you|what can you do)\b/.test(text.toLowerCase()) ? REPLIES.chat : REPLIES.default;
+  const r = routeFor(text);
   const id = "a" + Date.now();
   box.insertAdjacentHTML("beforeend",
     `<div class="msg assistant" id="${id}"><div class="who">Aetherin · Auto</div>
@@ -540,14 +631,20 @@ $("#chatForm").addEventListener("submit", e => {
       <div class="route">routed to: <b>${r.to}</b> · ${r.via} · <span class="why">why: ${r.note}</span><br>
       <span id="${id}-meta">…</span></div></div>`);
   box.scrollTop = box.scrollHeight;
-  setTimeout(() => {
-    const el = document.querySelector(`#${id} .body`);
-    streamInto(el, reply, () => {
-      document.querySelector(`#${id}-meta`).textContent =
-        `${tok} tok/s · ${(reply.length / tok).toFixed(1)} s · CUDA · local`;
-      $("#chatSend").disabled = false; box.scrollTop = box.scrollHeight;
-    });
-  }, 450);
+  const el = document.querySelector(`#${id} .body`), meta = document.querySelector(`#${id}-meta`);
+  try {
+    if (state.live && r.model){
+      await streamChat(r.model, text, el, meta);
+    } else {
+      const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
+                  : /\b(hi|hello|hey|who are you|what can you do)\b/.test(text.toLowerCase()) ? REPLIES.chat : REPLIES.default;
+      await new Promise(res => streamInto(el, reply, res));
+      meta.textContent = "demo reply · no server · start via prototype/backend/serve.py";
+    }
+  } catch (err) {
+    el.textContent = "Request failed: " + err.message + ". Is the bridge (serve.py) and llama-server running?";
+    meta.textContent = "error";
+  } finally { $("#chatSend").disabled = false; box.scrollTop = box.scrollHeight; }
 });
 
 /* ----- Models ----- */
@@ -564,8 +661,8 @@ function renderModels(){
   $("#modelRows").innerHTML = state.models.filter(m => !q || m.name.toLowerCase().includes(q)).map(m => `
     <tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role==='big'?'cy':''}">${esc(m.role)}</span></td>
     <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.size)} + ~1 GB KV</td>
-    <td>${m.id === state.loaded ? '<span class="chip ok">loaded</span>' : m.progress != null ? `<span class="chip warn">downloading ${Math.round(m.progress)}%</span>` : '<span class="chip">installed</span>'}</td>
-    <td>${m.id === state.loaded ? `<button class="btn sm" data-stop="${m.id}">Stop</button>` : `<button class="btn sm primary" data-load="${m.id}">Load</button>`}</td></tr>`).join("");
+    <td>${m.serverStatus === "loaded" || m.id === state.loaded ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>'}</td>
+    <td>${(m.serverStatus === "loaded" || m.id === state.loaded) ? `<button class="btn sm" data-stop="${m.id}">Stop</button>` : `<button class="btn sm primary" data-load="${m.id}">Load</button>`}</td></tr>`).join("");
 }
 $("#modelSearch").addEventListener("input", renderModels);
 
@@ -655,7 +752,7 @@ $("#view-settings").innerHTML = `
 const overlay = $("#overlay");
 function openOverlay(){ overlay.classList.remove("hidden"); $("#ovInput").focus(); syncSurfaces(); }
 function closeOverlay(){ overlay.classList.add("hidden"); }
-function submitOverlay(){
+async function submitOverlay(){
   const inp = $("#ovInput"), text = inp.value.trim(); if (!text) return;
   inp.value = "";
   const lm = loadedModel();
@@ -663,13 +760,14 @@ function submitOverlay(){
     ? `<p style="margin:0 0 8px"><b>You:</b> ${esc(text)}</p><p class="ans" id="ovAns"></p>`
     : `<p style="margin:0">No model loaded — load one from the tray flyout first (▶ Load), then ask again.</p>`;
   if (!lm) return;
-  const r = routeFor(text), t = TIERS[state.tier];
-  const tok = Math.round(t.tok[0] + Math.random() * (t.tok[1] - t.tok[0]));
-  const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code : REPLIES.default;
-  setTimeout(() => {
-    const el = $("#ovAns"); if (!el) return;
-    streamInto(el, `${reply}\n\n— ${r.to} · ${r.via} · ${tok} tok/s · local`, null);
-  }, 350);
+  const r = routeFor(text);
+  try {
+    if (state.live && r.model) await streamChat(r.model, text, $("#ovAns"), null);
+    else {
+      const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code : REPLIES.default;
+      await new Promise(res => streamInto($("#ovAns"), `${reply}\n\n— ${r.to} · ${r.via} · demo · local`, res));
+    }
+  } catch (err) { $("#ovAns").textContent = "Request failed: " + err.message; }
 }
 $("#ovSend").addEventListener("click", submitOverlay);
 $("#ovInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOverlay(); });
@@ -682,7 +780,7 @@ document.addEventListener("keydown", e => {
 /* ---------- clock / boot ---------- */
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
 $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
-renderHome(); renderModels(); renderHub(); syncSurfaces(); switchView("chat");
+(async () => { await refreshModels(); renderHome(); renderModels(); renderHub(); syncSurfaces(); switchView("chat"); })();
 </script>
 </body>
 </html>
