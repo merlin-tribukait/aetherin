@@ -5,7 +5,19 @@ desktop app. It is a single self-contained HTML file (plus the shared
 `assets/` fonts, CSS tokens and brand art) — no build step, no backend, no
 Live on GitHub Pages: <https://merlin-tribukait.github.io/aetherin/prototype/>
 (served from the `prototype/` folder of the `gh-pages` branch, alongside the
-shared `assets/` it references). Locally, serve the repository root over
+shared `assets/` it references). Embedded below — or
+[open it full-screen](https://merlin-tribukait.github.io/aetherin/prototype/).
+
+<div class="proto-embed">
+  <iframe src="https://merlin-tribukait.github.io/aetherin/prototype/"
+          title="Aetherin desktop prototype — interactive"
+          loading="lazy" referrerpolicy="no-referrer"></iframe>
+</div>
+<p class="proto-caption">Interactive prototype, embedded. Use the tray icon for the
+flyout and <kbd>Alt</kbd>+<kbd>Space</kbd> for the overlay; the frame is a
+scaled-down desktop, so the layout is best judged full-screen.</p>
+
+Locally, serve the repository root over
 HTTP (the relative asset paths need a server):
 
 ```powershell

@@ -205,7 +205,15 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
 .content h4 { font-size: 18px; margin-top: var(--space-6); color: var(--ax-text-2); }
 .content p, .content li { color: #C9CFD4; }
 .content strong { color: var(--ax-text-1); }
-.content hr { border: 0; border-top: 1px solid var(--ax-border-subdued); margin: var(--space-8) 0; }
+.content hr { border: 0; border-top: 1px solid var(--ax-border-subtle); margin: var(--space-8) 0; }
+
+/* prototype iframe embed (docs/PROTOTYPE.md) */
+.proto-embed { margin: var(--space-5) 0 var(--space-3); border: 1px solid var(--ax-border-strong);
+  border-radius: var(--radius-lg); overflow: hidden; background: var(--ax-bg);
+  box-shadow: var(--shadow-md); }
+.proto-embed iframe { display: block; width: 100%; height: 640px; border: 0; background: var(--ax-bg); }
+.proto-caption { color: var(--ax-text-3); font-size: 13px; margin: 0 0 var(--space-4); }
+@media (max-width: 720px) { .proto-embed iframe { height: 480px; } }
 
 /* ---------- tables ---------- */
 .content table { border-collapse: collapse; margin: var(--space-4) 0; display: block; overflow-x: auto; }
