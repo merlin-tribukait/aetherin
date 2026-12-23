@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Current state · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-23</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Current state</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Current state</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#current-state">Current state</a><ul>
+<li><a href="#what-exists">What exists</a><ul>
+<li><a href="#repository">Repository</a></li>
+<li><a href="#design-system">Design system</a></li>
+<li><a href="#reference-documentation-outside-this-repo">Reference documentation (outside this repo)</a></li>
+<li><a href="#local-hardware-software-baseline">Local hardware / software baseline</a></li>
+</ul>
+</li>
+<li><a href="#decisions-made-so-far">Decisions made so far</a></li>
+<li><a href="#open-questions">Open questions</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="current-state">Current state</h1>
+<p>As of 2026-12-23. This file records what exists <strong>now</strong>, so the plan can be
+improved from a truthful baseline instead of memory.</p>
+<h2 id="what-exists">What exists</h2>
+<h3 id="repository">Repository</h3>
+<ul>
+<li><code>merlin-tribukait/aetherin</code> - this repo. Previously empty (README, LICENSE,
+  .gitignore, "Initial commit"). Now a docs-first project:</li>
+<li><code>docs/</code> with the state, plan, UI, design and architecture documents.</li>
+<li><code>tools/build_docs.py</code> - Markdown to static HTML using the Aetherin design.</li>
+<li><code>assets/</code> - fonts (<code>archivo</code>, <code>darkerGrotesque</code>, <code>berkeleyMono</code>), CSS,
+    <code>mermaid.min.js</code> (offline diagram rendering).</li>
+<li><code>site/</code> - generated documentation site.</li>
+<li>License: GNU GPL-3.0 (<code>LICENSE</code>).</li>
+</ul>
+<h3 id="design-system">Design system</h3>
+<ul>
+<li><code>aetherin-hq/design</code> cloned to <code>D:\llama\aetherin-design</code> - the canonical
+  design repository (imported from GitLab <code>orga-aether-games-priv/design</code>).</li>
+<li>It contains <code>DESIGN-Collection/</code> (brand assets, tokens, component overviews,
+  the Aetheris web/desktop/mobile/CLI mockups) and <code>DESIGNs/</code> (a living
+  design-system portal generator with per-project docs and tokens).</li>
+<li>The Aetherin docs site uses its tokens: dark surface <code>#0B0D0E</code>,
+  <code>archivo</code> body / <code>darkerGrotesque</code> headings / <code>berkeleyMono</code> code, 4px
+  spacing grid, no blur, no zebra striping. Accent color: the crest's cyan
+  <code>#38E8FF</code> with violet <code>#8B6BFF</code> (the design system's <code>#FF6901</code> orange is
+  shared with the Merlin brand and is not used here; Games Reborn is ruby red).</li>
+<li><strong>Brand/logo:</strong> the canonical dimensional crest, taken from the Aetherin VPS
+  (<code>/var/www/coming-soon/aetherin/logo.svg</code>, also served as
+  <code>aetherin.org/assets/aetherin-full.png</code>), stored in <code>assets/brand/</code>
+  (<code>aetherin-crest.svg</code>, <code>favicon.svg</code>, <code>aetherin-full.png</code>). Its palette is
+  cyan <code>#38E8FF</code> to violet <code>#8B6BFF</code>; the UI accent stays the design system's
+  orange. Note: aetherin.org currently shows a "CANCELED" project portal, so
+  the crest is the only thing taken from it.</li>
+</ul>
+<h3 id="reference-documentation-outside-this-repo">Reference documentation (outside this repo)</h3>
+<ul>
+<li>At <code>D:\llama\llama-rebuild\docs\</code>:</li>
+<li><code>Llama-Windows.md</code> (the Windows Llama app, 333 files inspected)</li>
+<li><code>llama.cpp.md</code> (inference engine, 5,328 files)</li>
+<li><code>strata.md</code> (inference engine + app, 10,409 files)</li>
+<li><code>pocketfleet.md</code> (heterogeneous scheduler/proxy, 59 files)</li>
+<li><code>PRODUCT-PLAN.md</code> (product plan for the unified app)</li>
+<li><code>diagrams.md</code>, <code>README.md</code>, inventories.</li>
+</ul>
+<h3 id="local-hardware-software-baseline">Local hardware / software baseline</h3>
+<ul>
+<li>Windows 11 machine, 20 logical CPUs, ~32 GB RAM.</li>
+<li>NVIDIA GeForce RTX 5070, 12 GB VRAM (CUDA 13.5 toolkit installed).</li>
+<li>Intel iGPU present; <strong>no NPU detected</strong>.</li>
+<li>llama.cpp CUDA build b13665 available at <code>C:\Users\HACK\.llama\llamacpp</code>.</li>
+<li>Models: Qwopus3.5-9B-Coder Q5_K_M (~6.5 GB), LFM2.5-1.2B router (~0.7 GB).</li>
+</ul>
+<h2 id="decisions-made-so-far">Decisions made so far</h2>
+<ol>
+<li><strong>Wrap, don't rewrite.</strong> Use existing engines (llama.cpp, Strata, OpenVINO)
+   instead of writing kernels.</li>
+<li><strong>Fork the Llama-Windows shell</strong> (C#, WinUI 3, MIT) rather than building a
+   new UI, and add new C# projects for fleet, routing and workers.</li>
+<li><strong>One app owns the backend pool</strong>; the proxy logic from PocketFleet is
+   ported into the app instead of running a Python server.</li>
+<li><strong>Router mode</strong> of <code>llama-server</code> (<code>--models-preset</code>, <code>--models-max</code>,
+   <code>--models-memory-margin</code>) is the engine backbone for multi-model serving.</li>
+<li><strong>Trimmed v1.0 scope</strong> (three pillars): app shell + engine detection + HF;
+   fleet/mobile orchestration; Strata-style "bigger than the system allows"
+   via llama.cpp overflow flags and a planner.</li>
+<li><strong>Docs first</strong>: this repo holds the plan and design system until the code
+   milestones start.</li>
+</ol>
+<h2 id="open-questions">Open questions</h2>
+<ul>
+<li>Product name: "PocketLlama" is a working name; the design repo uses
+  "Aetheris" for a product. Which name is canonical?</li>
+<li>Is Aetherin the umbrella brand and Aetheris the app, or the same thing?</li>
+<li>Target for v0.1: internal only, or a public GitHub release?</li>
+<li>GPL-3.0 for this repo combined with MIT components (llama.cpp,
+  Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
+  intended for distribution?</li>
+<li>Should the phone-worker Python scripts live here or in PocketFleet?</li>
+<li>Do we ship the docs site publicly (GitHub Pages) or keep it local?</li>
+</ul>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

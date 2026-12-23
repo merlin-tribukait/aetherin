@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-23</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Plan</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Plan</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#plan">Plan</a><ul>
+<li><a href="#three-pillars">Three pillars</a></li>
+<li><a href="#milestones">Milestones</a></li>
+<li><a href="#v10-scope">v1.0 scope</a></li>
+<li><a href="#definition-of-done">Definition of done</a></li>
+<li><a href="#risks">Risks</a></li>
+<li><a href="#next-steps">Next steps</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="plan">Plan</h1>
+<p>Realistic, trimmed plan for the Aetherin app: the Llama-app experience plus
+fleet orchestration and bigger-than-VRAM model support.</p>
+<div class="mermaid">flowchart LR
+    subgraph Pillars
+        A["A. App shell<br/>Llama UI · install · engine detect · HF"]
+        B["B. Fleet + mobile<br/>LAN backends · phone workers · policies"]
+        C["C. Big models<br/>planner · overflow flags · presets"]
+    end
+    A --> V1["v0.1 Shell + engine"]
+    B --> V2["v0.2 Fleet brain"]
+    B --> V4["v0.4 Workers"]
+    C --> V2
+    C --> V5["v0.5 Memory + polish"]
+    V1 --> V2 --> V3["v0.3 Smart routing"] --> V4 --> V5 --> V10["v1.0 Release"]
+</div>
+<h2 id="three-pillars">Three pillars</h2>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>What ships</th>
+<th>Estimate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. App shell</strong></td>
+<td>Llama-Windows UI as the base; detect the best llama.cpp build (CUDA for NVIDIA, Vulkan fallback, SYCL for Intel, CPU last) and validate it with a tiny load; direct Hugging Face downloads into the shared cache</td>
+<td>2-3 weeks</td>
+</tr>
+<tr>
+<td><strong>B. Fleet + mobile</strong></td>
+<td>LAN desktops as OpenAI backends; phones as task workers (register/lease/result), not chat backends; policy routing, privacy classes, audit</td>
+<td>3-4 weeks MVP, 6-8 solid</td>
+</tr>
+<tr>
+<td><strong>C. Big models</strong></td>
+<td>Planner over llama.cpp's own mechanisms (<code>--fit</code>, <code>-ncmoe</code>, mmap streaming, KV quantization, context presets); Strata used as reference, not copied</td>
+<td>1-2 weeks</td>
+</tr>
+</tbody>
+</table>
+<p>Honest limits:</p>
+<ul>
+<li><strong>C:</strong> Strata's real edge is a custom C++ memory engine; replicating it is a
+  months-long engine project. The product ships the planner + flags + UI over
+  llama.cpp's existing overflow support.</li>
+<li><strong>B:</strong> a phone as a chat backend is slow and flaky; a phone as a worker
+  (hashing, OCR hand-off, classification) is useful and already proven.</li>
+</ul>
+<h2 id="milestones">Milestones</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Scope</th>
+<th>Estimate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>v0.1 "Shell + engine"</strong></td>
+<td>Fork builds, router mode with two models, chat, basic settings</td>
+<td>1 week</td>
+</tr>
+<tr>
+<td><strong>v0.2 "Fleet brain"</strong></td>
+<td>Backend pool, policies, proxy, audit, fit report, fleet UI</td>
+<td>2-3 weeks</td>
+</tr>
+<tr>
+<td><strong>v0.3 "Smart"</strong></td>
+<td>Orchestration mode, route test, routing badges, privacy</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td><strong>v0.4 "Workers"</strong></td>
+<td>Task board, phone workers, batch jobs</td>
+<td>3-4 weeks</td>
+</tr>
+<tr>
+<td><strong>v0.5 "Daily driver"</strong></td>
+<td>Memory management, UI polish, benchmarks, profiles</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td><strong>v1.0 "Release"</strong></td>
+<td>Packaging (MSIX), extensibility, docs, release</td>
+<td>2-3 weeks</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>~10-14 weeks</strong> part-time</td>
+</tr>
+</tbody>
+</table>
+<p>Critical path: base repo -&gt; builds -&gt; architecture -&gt; engine -&gt; fleet -&gt;
+proxy -&gt; routing -&gt; release. UI work and fleet work can run in parallel.</p>
+<h2 id="v10-scope">v1.0 scope</h2>
+<p>Includes: tray + overlay + chat; HF catalog and downloads; engine detection;
+router mode with big + small model; smart routing with a badge; fleet pool
+with policies, privacy and audit; fit/overflow planner; LAN peers; phone
+workers and batch jobs; benchmark CLI; MSIX sideload; docs.</p>
+<p>Not in v1.0: NPU support (no device to validate), a custom memory engine,
+cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.</p>
+<h2 id="definition-of-done">Definition of done</h2>
+<ol>
+<li>Install to first answer under 5 minutes.</li>
+<li>Every answer shows provenance (backend, model, local/cloud).</li>
+<li><code>private</code> never selects a cloud backend (test-enforced).</li>
+<li>Router offloads at least 40% of a realistic chat mix to the small model
+   without regressions on hard prompts.</li>
+<li>Crash-free sessions above 99%.</li>
+<li>No telemetry and no API key in logs (test-enforced).</li>
+</ol>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream Llama-Windows moves fast; fork drift</td>
+<td>Keep changes in new projects, sync monthly, upstream the routing feature</td>
+</tr>
+<tr>
+<td>Porting Python logic to C# drifts</td>
+<td>Golden tests comparing Python and C# on the same inputs</td>
+</tr>
+<tr>
+<td>12 GB VRAM with two models</td>
+<td>Planner refuses bad loads, LRU unload, q8_0 KV, context presets</td>
+</tr>
+<tr>
+<td>No NPU on the dev machine</td>
+<td>Keep the backend abstraction; test on OpenVINO CPU/iGPU; document the NPU path</td>
+</tr>
+<tr>
+<td>Scope creep</td>
+<td>The v1.0 cut list above; everything else goes to the backlog</td>
+</tr>
+</tbody>
+</table>
+<h2 id="next-steps">Next steps</h2>
+<ol>
+<li>Confirm the product name and the Aetherin/Aetheris relationship.</li>
+<li>Resolve the open questions in <code>STATE.md</code>.</li>
+<li>Start v0.1: copy Llama-Windows into a working fork, rename, build.</li>
+<li>Wire router mode with the two local models and prove it with a chat request.</li>
+<li>Port the PocketFleet backend registry into the new C# project with tests.</li>
+</ol>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

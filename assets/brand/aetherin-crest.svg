@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" role="img" aria-labelledby="title desc">
+  <title id="title">Aetherin primary dimensional crest</title>
+  <desc id="desc">A precision-built, rounded Aetherin crest with a layered alloy shell, curved cyan and violet signal channels, relay core, and integrated A monogram.</desc>
+  <defs>
+    <linearGradient id="alloy" x1="118" y1="96" x2="674" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8EEFA"/>
+      <stop offset=".2" stop-color="#8A97B3"/>
+      <stop offset=".47" stop-color="#263751"/>
+      <stop offset=".72" stop-color="#A8B4CB"/>
+      <stop offset="1" stop-color="#1C2A44"/>
+    </linearGradient>
+    <linearGradient id="alloyFace" x1="254" y1="130" x2="566" y2="570" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172439"/>
+      <stop offset=".5" stop-color="#0F1829"/>
+      <stop offset="1" stop-color="#080E19"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="266" y1="278" x2="542" y2="506" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38E8FF"/>
+      <stop offset=".52" stop-color="#73C8FF"/>
+      <stop offset="1" stop-color="#8B6BFF"/>
+    </linearGradient>
+    <linearGradient id="core" x1="365" y1="337" x2="449" y2="453" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8EEFA"/>
+      <stop offset=".42" stop-color="#38E8FF"/>
+      <stop offset="1" stop-color="#8B6BFF"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="0" cy="0" r="1" gradientTransform="matrix(0 115 -145 0 400 395)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38E8FF" stop-opacity=".3"/>
+      <stop offset=".5" stop-color="#8B6BFF" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#04060C" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="212" y="224" width="376" height="344" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="coreGlowFilter" x="344" y="339" width="112" height="112" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="microGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#8A97B3" fill-opacity=".22"/>
+    </pattern>
+  </defs>
+
+  <circle cx="400" cy="392" r="254" fill="url(#coreGlow)"/>
+  <path d="M90 610h620M130 650h540" stroke="#1C2A44" stroke-width="1"/>
+  <path d="M144 611h86m340 0h86" stroke="#38E8FF" stroke-width="2"/>
+
+  <g>
+    <path d="M400 54c15 0 30 3 44 9l184 73c23 9 37 32 35 57l-22 268c-2 28-15 53-37 70L430 667c-18 14-42 14-60 0L196 531c-22-17-35-42-37-70l-22-268c-2-25 12-48 35-57l184-73c14-6 29-9 44-9Z" fill="#080E19" stroke="url(#alloy)" stroke-width="13" stroke-linejoin="round"/>
+    <path d="M400 78c13 0 25 3 37 7l168 67c20 8 32 27 30 49l-20 250c-2 25-14 47-34 62L426 646c-16 12-36 12-52 0L219 513c-20-15-32-37-34-62l-20-250c-2-22 10-41 30-49l168-67c12-4 24-7 37-7Z" fill="none" stroke="#E8EEFA" stroke-opacity=".3" stroke-width="2"/>
+    <path d="M400 99c11 0 22 2 32 6l150 60c18 7 28 24 27 43l-18 228c-2 22-13 42-30 56L423 613c-14 11-32 11-46 0L239 492c-17-14-28-34-30-56l-18-228c-1-19 9-36 27-43l150-60c10-4 21-6 32-6Z" fill="url(#alloyFace)" stroke="url(#signal)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M400 127c10 0 19 2 28 5l127 51c15 6 24 20 23 36l-15 197c-2 19-11 36-26 48l-113 88c-14 10-31 10-45 0l-113-88c-15-12-24-29-26-48l-15-197c-1-16 8-30 23-36l127-51c9-3 18-5 28-5Z" fill="#080E19" stroke="#263751" stroke-width="2"/>
+
+    <path d="M400 105v34m0 430v35m-211-413 33 13m356 0 33-13m-453 219h35m420 0h35" stroke="#E8EEFA" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+    <path d="m165 169 46 18m378 0 46-18" stroke="#38E8FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="m233 206 27 10m280-10-27 10" stroke="#8B97B3" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="400" cy="82" r="7" fill="#04060C" stroke="#38E8FF" stroke-width="3"/>
+    <circle cx="655" cy="167" r="6" fill="#04060C" stroke="#8B6BFF" stroke-width="3"/>
+    <circle cx="145" cy="167" r="6" fill="#04060C" stroke="#38E8FF" stroke-width="3"/>
+    <circle cx="400" cy="681" r="7" fill="#04060C" stroke="#8B6BFF" stroke-width="3"/>
+  </g>
+
+  <g opacity=".68">
+    <path d="M287 256c34-35 72-52 113-52s79 17 113 52l-13 163c-2 15-9 29-21 39l-58 47c-12 10-30 10-42 0l-58-47c-12-10-19-24-21-39l-13-163Z" fill="url(#microGrid)" stroke="#1C2A44" stroke-width="2"/>
+    <path d="M303 270c29-26 61-39 97-39s68 13 97 39M303 270l-10 136c-1 12 4 23 14 31l54 43m136-210 10 136c1 12-4 23-14 31l-54 43" fill="none" stroke="#8A97B3" stroke-opacity=".32" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M400 231v44m-97-5c12 14 27 24 44 32m150-32c-12 14-27 24-44 32M303 407l41-12m153 12-41-12m-56 86v-30" fill="none" stroke="#38E8FF" stroke-opacity=".56" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="303" cy="270" r="4" fill="#38E8FF"/><circle cx="497" cy="270" r="4" fill="#8B6BFF"/>
+    <circle cx="293" cy="407" r="4" fill="#8B6BFF"/><circle cx="507" cy="407" r="4" fill="#38E8FF"/>
+  </g>
+
+  <g filter="url(#softGlow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M304 469c34-66 64-126 91-179 2-4 8-4 10 0 27 53 57 113 91 179" stroke="url(#signal)" stroke-width="18"/>
+    <path d="M348 389c31-2 73-2 104 0" stroke="#E8EEFA" stroke-width="11"/>
+  </g>
+  <path d="M304 469c34-66 64-126 91-179 2-4 8-4 10 0 27 53 57 113 91 179M348 389c31-2 73-2 104 0" fill="none" stroke="url(#signal)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M321 456c28-54 52-103 75-148 2-4 4-4 6 0m77 148c-28-54-52-103-75-148" fill="none" stroke="#E8EEFA" stroke-opacity=".72" stroke-width="2" stroke-linecap="round"/>
+
+  <g>
+    <path d="M400 225v99m0 43v30m-17 17h-74c-8 0-15 3-20 8l-20 19m166-27h74c8 0 15 3 20 8l20 19" fill="none" stroke="url(#signal)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M400 251v57m-118 137c10-12 22-18 37-18h47m68 0h47c15 0 27 6 37 18" fill="none" stroke="#8A97B3" stroke-opacity=".76" stroke-width="2" stroke-linecap="round"/>
+    <path d="M289 435h55m112 0h55m-111-208v34m-107 190v25m214-25v25" stroke="#38E8FF" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="400" cy="218" r="11" fill="#0F1829" stroke="#38E8FF" stroke-width="4"/>
+    <circle cx="260" cy="451" r="11" fill="#0F1829" stroke="#8B6BFF" stroke-width="4"/>
+    <circle cx="540" cy="451" r="11" fill="#0F1829" stroke="#8B6BFF" stroke-width="4"/>
+  </g>
+
+  <g filter="url(#coreGlowFilter)">
+    <circle cx="400" cy="386" r="53" fill="#080E19" stroke="url(#core)" stroke-width="5"/>
+    <circle cx="400" cy="386" r="42" fill="none" stroke="#1C2A44" stroke-width="2"/>
+    <circle cx="400" cy="386" r="32" fill="#0F1829" stroke="url(#core)" stroke-width="3"/>
+    <circle cx="400" cy="386" r="15" fill="#E8EEFA"/>
+    <circle cx="400" cy="386" r="8" fill="#38E8FF"/>
+  </g>
+  <path d="M400 327v10m0 98v10m-59-59h10m98 0h10" stroke="#E8EEFA" stroke-opacity=".7" stroke-width="2"/>
+
+  <text x="400" y="764" fill="#E8EEFA" font-family="Sora,'Segoe UI',sans-serif" font-size="44" font-weight="800" letter-spacing="8" text-anchor="middle">AETHERIN</text>
+  <path d="M263 786h274" stroke="#1C2A44" stroke-width="1"/>
+  <path d="M263 786h78m118 0h78" stroke="url(#signal)" stroke-width="3"/>
+  <text x="400" y="822" fill="#8A97B3" font-family="'IBM Plex Mono',Consolas,monospace" font-size="15" font-weight="500" letter-spacing="4" text-anchor="middle">AI SYSTEMS / MADE USABLE</text>
+  <text x="400" y="866" fill="#52617A" font-family="'IBM Plex Mono',Consolas,monospace" font-size="10" letter-spacing="3" text-anchor="middle">SIGNAL CREST · MASTER 01</text>
+</svg>
