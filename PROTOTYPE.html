@@ -14,7 +14,7 @@
     <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
     <div>
       <div class="brand-name">Aetherin</div>
-      <div class="brand-sub">docs · 2026-12-23</div>
+      <div class="brand-sub">docs · 2026-12-24</div>
     </div>
   </a>
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
@@ -53,7 +53,18 @@ desktop app. It is a single self-contained HTML file (plus the shared
 <code>assets/</code> fonts, CSS tokens and brand art) — no build step, no backend, no
 Live on GitHub Pages: <a href="https://merlin-tribukait.github.io/aetherin/prototype/">https://merlin-tribukait.github.io/aetherin/prototype/</a>
 (served from the <code>prototype/</code> folder of the <code>gh-pages</code> branch, alongside the
-shared <code>assets/</code> it references). Locally, serve the repository root over
+shared <code>assets/</code> it references). Embedded below — or
+<a href="https://merlin-tribukait.github.io/aetherin/prototype/">open it full-screen</a>.</p>
+<div class="proto-embed">
+  <iframe src="https://merlin-tribukait.github.io/aetherin/prototype/"
+          title="Aetherin desktop prototype — interactive"
+          loading="lazy" referrerpolicy="no-referrer"></iframe>
+</div>
+<p class="proto-caption">Interactive prototype, embedded. Use the tray icon for the
+flyout and <kbd>Alt</kbd>+<kbd>Space</kbd> for the overlay; the frame is a
+scaled-down desktop, so the layout is best judged full-screen.</p>
+
+<p>Locally, serve the repository root over
 HTTP (the relative asset paths need a server):</p>
 <pre><code class="language-powershell">python -m http.server 8000   # from the repository root
 # then open http://127.0.0.1:8000/prototype/
@@ -124,7 +135,7 @@ and tier switching in one surface are reflected in the others immediately.</p>
 </ol>
   </main>
   <footer class="footer">
-    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>Aetherin · docs generated 2026-12-24</span>
     <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
   </footer>
 </div>
