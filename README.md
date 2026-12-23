@@ -27,8 +27,10 @@ aetherin/
 │  ├─ PLAN.md             # realistic plan and milestones
 │  ├─ SYSTEM-TIERS.md     # Low / Medium / High hardware tiers
 │  ├─ UI.md               # UI structure and screens
+│  ├─ PROTOTYPE.md        # runnable interactive prototype
 │  ├─ DESIGN.md           # design system reference
 │  └─ ARCHITECTURE.md     # target architecture and project structure
+├─ prototype/index.html    # interactive prototype (open via http.server)
 ├─ tools/build_docs.py    # Markdown -> static HTML (Aetherin design, Mermaid)
 ├─ assets/                # fonts, CSS, mermaid.min.js
 ├─ site/                  # generated output (git-ignored)
