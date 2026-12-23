@@ -13,8 +13,9 @@ over ~/.llama/models) and waits for /health. Ctrl-C stops both.
 """
 from __future__ import annotations
 
-import argparse, http.server, json, os, signal, subprocess, sys, time, urllib.request
+import argparse, http.server, json, os, signal, subprocess, sys, time, threading, urllib.request
 from pathlib import Path
+from huggingface_hub import hf_hub_download
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # repo root
 PROTO = ROOT / "prototype"
@@ -31,6 +32,37 @@ API_MAP = {
     "slots": "/slots",
     "props": "/props",
 }
+
+# Download manager: {download_id: {"status": "downloading"|"completed"|"error", "progress": 0-100, "path": str, "error": str|None}}
+DOWNLOADS: dict[str, dict] = {}
+DOWNLOAD_LOCK = threading.Lock()
+MODELS_DIR = Path.home() / ".llama" / "models"
+
+def _run_hf_download(repo_id: str, filename: str, download_id: str):
+    """Run huggingface_hub download in a thread; update DOWNLOADS status."""
+    target_dir = MODELS_DIR / repo_id.replace("/", "_")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    with DOWNLOAD_LOCK:
+        DOWNLOADS[download_id] = {"status": "downloading", "progress": 0, "path": str(target_dir / filename), "error": None}
+    try:
+        # Mark 50% when download starts
+        with DOWNLOAD_LOCK:
+            DOWNLOADS[download_id]["progress"] = 50
+        local_path = hf_hub_download(
+            repo_id=repo_id,
+            filename=filename,
+            local_dir=str(target_dir),
+            local_dir_use_symlinks=False,
+            resume_download=True
+        )
+        with DOWNLOAD_LOCK:
+            DOWNLOADS[download_id]["status"] = "completed"
+            DOWNLOADS[download_id]["progress"] = 100
+            DOWNLOADS[download_id]["path"] = local_path
+    except Exception as e:
+        with DOWNLOAD_LOCK:
+            DOWNLOADS[download_id]["status"] = "error"
+            DOWNLOADS[download_id]["error"] = str(e)
 
 def llama_up(llama_url):
     try:
@@ -123,6 +155,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             key = self.path[5:].split("?")[0]
             if key in API_MAP:
                 self._proxy(self.server.llama_url + API_MAP[key] + ("?" + self.path.split("?", 1)[1] if "?" in self.path else ""), "GET")
+            elif key == "download":
+                # Poll download status: ?id=download_id
+                from urllib.parse import parse_qs
+                qs = parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+                download_id = qs.get("id", [None])[0]
+                if not download_id:
+                    return self._send_json(400, {"error": "id query param required"})
+                with DOWNLOAD_LOCK:
+                    status = DOWNLOADS.get(download_id)
+                if status:
+                    self._send_json(200, status)
+                else:
+                    self._send_json(404, {"error": "download not found"})
             else:
                 self._send_json(404, {"error": f"unknown api path: /api/{key}"})
         else:
@@ -132,6 +177,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             key = self.path[5:].split("?")[0]
             if key in API_MAP:
                 self._proxy(self.server.llama_url + API_MAP[key], "POST")
+            elif key == "download":
+                # Start a download: {"repo_id": "...", "filename": "..."}
+                length = int(self.headers.get("Content-Length") or 0)
+                data = json.loads(self.rfile.read(length)) if length else {}
+                repo_id = data.get("repo_id")
+                filename = data.get("filename")
+                if not repo_id or not filename:
+                    return self._send_json(400, {"error": "repo_id and filename required"})
+                import uuid
+                download_id = str(uuid.uuid4())
+                threading.Thread(target=_run_hf_download, args=(repo_id, filename, download_id), daemon=True).start()
+                self._send_json(200, {"download_id": download_id})
             else:
                 self._send_json(404, {"error": f"unknown api path: /api/{key}"})
         else:
