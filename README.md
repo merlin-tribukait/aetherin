@@ -14,6 +14,8 @@ python tools/build_docs.py
 start site\index.html
 ```
 
+Live prototype: <https://merlin-tribukait.github.io/aetherin/prototype/>
+
 The site is generated from `docs/*.md` with the Aetherin design system
 (tokens and fonts from [aetherin-hq/design](https://github.com/aetherin-hq/design)).
 `site/` is fully derived - never edit it by hand.

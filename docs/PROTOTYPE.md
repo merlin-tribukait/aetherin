@@ -3,7 +3,10 @@
 `prototype/index.html` is a runnable, interactive prototype of the Aetherin
 desktop app. It is a single self-contained HTML file (plus the shared
 `assets/` fonts, CSS tokens and brand art) — no build step, no backend, no
-network. Open it over HTTP (the relative asset paths need a server):
+Live on GitHub Pages: <https://merlin-tribukait.github.io/aetherin/prototype/>
+(served from the `prototype/` folder of the `gh-pages` branch, alongside the
+shared `assets/` it references). Locally, serve the repository root over
+HTTP (the relative asset paths need a server):
 
 ```powershell
 python -m http.server 8000   # from the repository root
