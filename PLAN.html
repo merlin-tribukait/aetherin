@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -154,8 +154,9 @@ proxy -&gt; routing -&gt; release. UI work and fleet work can run in parallel.</
 router mode with big + small model; smart routing with a badge; fleet pool
 with policies, privacy and audit; fit/overflow planner; LAN peers; phone
 workers and batch jobs; benchmark CLI; MSIX sideload; docs.</p>
-<p>Not in v1.0: NPU support (no device to validate), a custom memory engine,
-cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.</p>
+<p>Not in v1.0: NPU support beyond the backend abstraction (device availability
+varies), a custom memory engine, cloud backends, multi-user LAN serving, a
+benchmarks UI, Store submission.</p>
 <h2 id="definition-of-done">Definition of done</h2>
 <ol>
 <li>Install to first answer under 5 minutes.</li>
@@ -184,12 +185,16 @@ cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.</p>
 <td>Golden tests comparing Python and C# on the same inputs</td>
 </tr>
 <tr>
-<td>12 GB VRAM with two models</td>
+<td>Entry/mid-tier VRAM (8-16 GB) with two models</td>
 <td>Planner refuses bad loads, LRU unload, q8_0 KV, context presets</td>
 </tr>
 <tr>
-<td>No NPU on the dev machine</td>
+<td>NPUs are optional and vary by device</td>
 <td>Keep the backend abstraction; test on OpenVINO CPU/iGPU; document the NPU path</td>
+</tr>
+<tr>
+<td>Hardware claims age badly</td>
+<td>Benchmark per device profile and show measured numbers, never marketing ones</td>
 </tr>
 <tr>
 <td>Scope creep</td>

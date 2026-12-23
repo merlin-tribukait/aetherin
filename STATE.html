@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -60,17 +60,20 @@ improved from a truthful baseline instead of memory.</p>
 <ul>
 <li><code>merlin-tribukait/aetherin</code> - this repo. Previously empty (README, LICENSE,
   .gitignore, "Initial commit"). Now a docs-first project:</li>
-<li><code>docs/</code> with the state, plan, UI, design and architecture documents.</li>
+<li><code>docs/</code> with the state, plan, system tiers, UI, design and architecture
+    documents.</li>
 <li><code>tools/build_docs.py</code> - Markdown to static HTML using the Aetherin design.</li>
 <li><code>assets/</code> - fonts (<code>archivo</code>, <code>darkerGrotesque</code>, <code>berkeleyMono</code>), CSS,
     <code>mermaid.min.js</code> (offline diagram rendering).</li>
-<li><code>site/</code> - generated documentation site.</li>
+<li><code>site/</code> - generated documentation site (git-ignored).</li>
+<li><code>gh-pages</code> branch - the generated site is published there and served by
+    GitHub Pages.</li>
 <li>License: GNU GPL-3.0 (<code>LICENSE</code>).</li>
 </ul>
 <h3 id="design-system">Design system</h3>
 <ul>
-<li><code>aetherin-hq/design</code> cloned to <code>D:\llama\aetherin-design</code> - the canonical
-  design repository (imported from GitLab <code>orga-aether-games-priv/design</code>).</li>
+<li><code>aetherin-hq/design</code> (canonical design repository) - cloned locally as a
+  sibling checkout.</li>
 <li>It contains <code>DESIGN-Collection/</code> (brand assets, tokens, component overviews,
   the Aetheris web/desktop/mobile/CLI mockups) and <code>DESIGNs/</code> (a living
   design-system portal generator with per-project docs and tokens).</li>
@@ -83,13 +86,13 @@ improved from a truthful baseline instead of memory.</p>
   (<code>/var/www/coming-soon/aetherin/logo.svg</code>, also served as
   <code>aetherin.org/assets/aetherin-full.png</code>), stored in <code>assets/brand/</code>
   (<code>aetherin-crest.svg</code>, <code>favicon.svg</code>, <code>aetherin-full.png</code>). Its palette is
-  cyan <code>#38E8FF</code> to violet <code>#8B6BFF</code>; the UI accent stays the design system's
-  orange. Note: aetherin.org currently shows a "CANCELED" project portal, so
+  cyan <code>#38E8FF</code> to violet <code>#8B6BFF</code>, which is the accent used across the docs
+  site. Note: aetherin.org currently shows a "CANCELED" project portal, so
   the crest is the only thing taken from it.</li>
 </ul>
 <h3 id="reference-documentation-outside-this-repo">Reference documentation (outside this repo)</h3>
 <ul>
-<li>At <code>D:\llama\llama-rebuild\docs\</code>:</li>
+<li>In the companion <code>llama-rebuild</code> docs set:</li>
 <li><code>Llama-Windows.md</code> (the Windows Llama app, 333 files inspected)</li>
 <li><code>llama.cpp.md</code> (inference engine, 5,328 files)</li>
 <li><code>strata.md</code> (inference engine + app, 10,409 files)</li>
@@ -99,11 +102,14 @@ improved from a truthful baseline instead of memory.</p>
 </ul>
 <h3 id="local-hardware-software-baseline">Local hardware / software baseline</h3>
 <ul>
-<li>Windows 11 machine, 20 logical CPUs, ~32 GB RAM.</li>
-<li>NVIDIA GeForce RTX 5070, 12 GB VRAM (CUDA 13.5 toolkit installed).</li>
-<li>Intel iGPU present; <strong>no NPU detected</strong>.</li>
-<li>llama.cpp CUDA build b13665 available at <code>C:\Users\HACK\.llama\llamacpp</code>.</li>
-<li>Models: Qwopus3.5-9B-Coder Q5_K_M (~6.5 GB), LFM2.5-1.2B router (~0.7 GB).</li>
+<li>Hardware classes are described in <code>SYSTEM-TIERS.md</code> (Low / Medium / High).
+  The reference development machine is a <strong>Medium</strong>-tier system.</li>
+<li>Platform baseline: Windows 11, x64, a recent NVIDIA/Intel/AMD GPU or Apple
+  Silicon for the cross-platform targets.</li>
+<li>Engines used during development: llama.cpp (CUDA/Vulkan/SYCL/CPU builds),
+  OpenVINO for iGPU/NPU where available.</li>
+<li>Models used during development: a 9B-class instruction/coder model and a
+  ~1B router model, plus small embedding/vision side models where supported.</li>
 </ul>
 <h2 id="decisions-made-so-far">Decisions made so far</h2>
 <ol>
@@ -131,7 +137,8 @@ improved from a truthful baseline instead of memory.</p>
   Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
   intended for distribution?</li>
 <li>Should the phone-worker Python scripts live here or in PocketFleet?</li>
-<li>Do we ship the docs site publicly (GitHub Pages) or keep it local?</li>
+<li>Which tier is the minimum supported target for v1.0 (see <code>SYSTEM-TIERS.md</code>)?</li>
+<li>Resolved: the docs site is published on GitHub Pages (<code>gh-pages</code> branch).</li>
 </ul>
   </main>
   <footer class="footer">
