@@ -48,6 +48,11 @@
   --ax-danger: #EF4444;
   --ax-info: #0EA5E9;
 
+  /* Aetherin brand (from the master crest, aetherin.org) */
+  --ax-brand-signal: #38E8FF;
+  --ax-brand-violet: #8B6BFF;
+  --ax-brand-alloy: #A8B4CB;
+
   --font-sans: 'archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-heading: 'darkerGrotesque', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'berkeleyMono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
@@ -87,11 +92,9 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
 }
 .brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
 .brand-mark {
-  width: 34px; height: 34px; border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--ax-accent), #FF8B1A);
-  display: grid; place-items: center;
-  color: var(--ax-text-inverse); font: 700 17px var(--font-heading);
-  box-shadow: 0 0 16px var(--ax-accent-glow);
+  width: 38px; height: 42px; object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(56, 232, 255, 0.35))
+          drop-shadow(0 0 18px rgba(139, 107, 255, 0.25));
 }
 .brand-name { font: 700 19px/1 var(--font-heading); letter-spacing: .04em; text-transform: uppercase; }
 .brand-sub { color: var(--ax-text-3); font: 11px/1.4 var(--font-mono); margin-top: 3px; }

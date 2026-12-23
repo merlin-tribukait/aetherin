@@ -24,6 +24,13 @@ improved from a truthful baseline instead of memory.
 - The Aetherin docs site uses its tokens: dark surface `#0B0D0E`, orange accent
   `#FF6901`, `archivo` body / `darkerGrotesque` headings / `berkeleyMono` code,
   4px spacing grid, no blur, no zebra striping.
+- **Brand/logo:** the canonical dimensional crest, taken from the Aetherin VPS
+  (`/var/www/coming-soon/aetherin/logo.svg`, also served as
+  `aetherin.org/assets/aetherin-full.png`), stored in `assets/brand/`
+  (`aetherin-crest.svg`, `favicon.svg`, `aetherin-full.png`). Its palette is
+  cyan `#38E8FF` to violet `#8B6BFF`; the UI accent stays the design system's
+  orange. Note: aetherin.org currently shows a "CANCELED" project portal, so
+  the crest is the only thing taken from it.
 
 ### Reference documentation (outside this repo)
 - At `D:\llama\llama-rebuild\docs\`:

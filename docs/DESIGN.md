@@ -61,6 +61,27 @@ fixed sidebar with brand mark and grouped nav, sticky top bar with breadcrumbs
 and badges, 1024px content column, styled tables/code/blockquotes, Mermaid
 diagrams on surface cards, and a responsive fallback below 900px.
 
+## Brand and logo
+
+The canonical Aetherin logo is the **dimensional crest** (`assets/brand/`):
+
+| Asset | Source | Use |
+| --- | --- | --- |
+| `aetherin-crest.svg` | `/var/www/coming-soon/aetherin/logo.svg` on the Aetherin VPS (aetherin.org) | Primary logo, docs sidebar brand mark |
+| `favicon.svg` | `/var/www/coming-soon/aetherin/favicon.svg` | Site favicon |
+| `aetherin-full.png` | `aetherin.org/assets/aetherin-full.png` | Crest with wordmark, portal/social |
+
+Crest palette (used for the brand glow, distinct from the UI accent):
+
+| Token | Value |
+| --- | --- |
+| `--ax-brand-signal` | `#38E8FF` (cyan signal channel) |
+| `--ax-brand-violet` | `#8B6BFF` (violet signal channel) |
+| `--ax-brand-alloy` | `#A8B4CB` (alloy shell) |
+
+The UI accent stays `#FF6901` from the design system; the crest keeps its own
+cyan/violet identity so the mark is never recolored.
+
 ## Where the design sources live
 
 - `D:\llama\aetherin-design\DESIGNs\static\system.css` - full token set and

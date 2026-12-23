@@ -33,12 +33,13 @@ TEMPLATE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Aetherin</title>
 <meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="{root}assets/brand/favicon.svg">
 <link rel="stylesheet" href="{root}assets/css/aetherin.css">
 </head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="{root}index.html" style="text-decoration:none">
-    <div class="brand-mark">A</div>
+    <img class="brand-mark" src="{root}assets/brand/aetherin-crest.svg" alt="Aetherin crest">
     <div>
       <div class="brand-name">Aetherin</div>
       <div class="brand-sub">docs · {date}</div>
