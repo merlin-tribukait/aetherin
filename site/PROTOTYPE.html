@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-23</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Prototype</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Prototype</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#prototype">Prototype</a><ul>
+<li><a href="#what-it-shows">What it shows</a></li>
+<li><a href="#how-it-behaves-no-backend">How it behaves (no backend)</a></li>
+<li><a href="#what-it-is-not">What it is not</a></li>
+<li><a href="#next-steps">Next steps</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="prototype">Prototype</h1>
+<p><code>prototype/index.html</code> is a runnable, interactive prototype of the Aetherin
+desktop app. It is a single self-contained HTML file (plus the shared
+<code>assets/</code> fonts, CSS tokens and brand art) — no build step, no backend, no
+network. Open it over HTTP (the relative asset paths need a server):</p>
+<pre><code class="language-powershell">python -m http.server 8000   # from the repository root
+# then open http://127.0.0.1:8000/prototype/
+</code></pre>
+<h2 id="what-it-shows">What it shows</h2>
+<p>Three surfaces, modelled on the llama.app app (WinUI, <code>Llama-Windows</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Trigger</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main window</td>
+<td>Taskbar Aetherin button</td>
+<td>Nav: Home, Chat, Models, Fleet &amp; Devices, Routing, Tasks &amp; Workers, Profiles &amp; Benchmarks, Settings</td>
+</tr>
+<tr>
+<td>Tray flyout</td>
+<td>Tray icon (bottom-right)</td>
+<td>Brand header → installed models → "Browse more" → catalog families → Hub search → version footer</td>
+</tr>
+<tr>
+<td>Overlay</td>
+<td><code>Alt+Space</code></td>
+<td>Spotlight chat; hides on <code>Esc</code> instead of closing</td>
+</tr>
+</tbody>
+</table>
+<p>One in-memory state object drives all three: loading, stopping, downloading
+and tier switching in one surface are reflected in the others immediately.</p>
+<h2 id="how-it-behaves-no-backend">How it behaves (no backend)</h2>
+<ul>
+<li><strong>Chat</strong> streams a canned reply and shows the routing provenance, as
+  <code>UI.md</code> requires: <code>routed to: big · BIG · llm-router+keyword · why: code
+  keyword matched</code> plus <code>92 tok/s · 5.4 s · CUDA · local</code>. The tier selects
+  the tok/s range and the "big" model from <code>SYSTEM-TIERS.md</code>.</li>
+<li><strong>Home</strong> switches Low / Medium / High and recomputes the recommendation,
+  GPU line and tok/s expectations — the same tiers the docs define.</li>
+<li><strong>Flyout</strong> load/download actions animate progress and cancel; the update
+  banner dismisses. Hub search filters a local list.</li>
+<li><strong>Overlay</strong> remembers the last prompt in the page; with no model loaded it
+  says so instead of failing silently.</li>
+</ul>
+<h2 id="what-it-is-not">What it is not</h2>
+<ul>
+<li>Not a real app: no llama.cpp server, no Hugging Face downloads, no
+  persistence, no tray icon in the OS. The state resets on reload.</li>
+<li>Visual decisions follow <code>docs/DESIGN.md</code> and <code>docs/UI.md</code> (cyan → violet
+  signal palette, <code>#0B0D0E</code> surfaces, mono provenance lines). Fidelity is
+  layout-level, not pixel-level: the WinUI Mica backdrop is approximated with
+  flat surfaces and the brand gradient.</li>
+<li>Model names, sizes and speeds are the generic values from the docs, not
+  measured values for any specific machine. <code>Profiles &amp; Benchmarks</code> is the
+  surface that will eventually hold measured evidence.</li>
+</ul>
+<h2 id="next-steps">Next steps</h2>
+<ol>
+<li>Wire the flyout's Load/Download actions to the llama.cpp server and the
+   Hugging Face Hub (the first milestone in <code>PLAN.md</code>).</li>
+<li>Replace the canned chat replies with a streaming WebUI host, as in
+   <code>Llama-Windows/Views/OverlayWindow.xaml</code>.</li>
+<li>Replace the tier switcher with planner-measured hardware profiles
+   (<code>docs/SYSTEM-TIERS.md</code>: tiers are recommendations, not limits).</li>
+</ol>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

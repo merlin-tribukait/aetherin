@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-23</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link active" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Design system</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Design system</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#design-system">Design system</a><ul>
+<li><a href="#tokens">Tokens</a></li>
+<li><a href="#typography">Typography</a></li>
+<li><a href="#rules">Rules</a></li>
+<li><a href="#docs-site-mapping">Docs site mapping</a></li>
+<li><a href="#brand-and-logo">Brand and logo</a></li>
+<li><a href="#where-the-design-sources-live">Where the design sources live</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="design-system">Design system</h1>
+<p>Sourced from <code>aetherin-hq/design</code> (canonical). This document is the digest used
+by the docs site; the design repository is the source of truth.</p>
+<h2 id="tokens">Tokens</h2>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Value</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ax-accent</code></td>
+<td><code>#FF6901</code></td>
+<td>CTAs, links, focus rings, active states</td>
+</tr>
+<tr>
+<td><code>--ax-accent-hover</code></td>
+<td><code>#E05A00</code></td>
+<td>Hover</td>
+</tr>
+<tr>
+<td><code>--ax-accent-subtle</code></td>
+<td><code>rgba(255,105,1,.1)</code></td>
+<td>Active nav, selected rows</td>
+</tr>
+<tr>
+<td><code>--ax-bg</code></td>
+<td><code>#0B0D0E</code></td>
+<td>Page background</td>
+</tr>
+<tr>
+<td><code>--ax-bg-subtle</code></td>
+<td><code>#0F1214</code></td>
+<td>Sidebar</td>
+</tr>
+<tr>
+<td><code>--ax-surface-1</code></td>
+<td><code>#14171A</code></td>
+<td>Cards, code blocks</td>
+</tr>
+<tr>
+<td><code>--ax-surface-2</code></td>
+<td><code>#1B2024</code></td>
+<td>Inputs, inline code</td>
+</tr>
+<tr>
+<td><code>--ax-surface-3</code></td>
+<td><code>#242B30</code></td>
+<td>Raised elements</td>
+</tr>
+<tr>
+<td><code>--ax-border-subdued</code></td>
+<td><code>#1E2429</code></td>
+<td>Dividers</td>
+</tr>
+<tr>
+<td><code>--ax-border</code></td>
+<td><code>#2A333C</code></td>
+<td>Inputs, outlines</td>
+</tr>
+<tr>
+<td><code>--ax-text-1</code></td>
+<td><code>#F4F5F6</code></td>
+<td>Primary text</td>
+</tr>
+<tr>
+<td><code>--ax-text-2</code></td>
+<td><code>#8E98A3</code></td>
+<td>Secondary</td>
+</tr>
+<tr>
+<td><code>--ax-text-3</code></td>
+<td><code>#58636E</code></td>
+<td>Muted</td>
+</tr>
+<tr>
+<td><code>--ax-success</code></td>
+<td><code>#10B981</code></td>
+<td>Success</td>
+</tr>
+<tr>
+<td><code>--ax-warning</code></td>
+<td><code>#F59E0B</code></td>
+<td>Warning</td>
+</tr>
+<tr>
+<td><code>--ax-danger</code></td>
+<td><code>#EF4444</code></td>
+<td>Errors, destructive</td>
+</tr>
+<tr>
+<td><code>--ax-info</code></td>
+<td><code>#0EA5E9</code></td>
+<td>Info</td>
+</tr>
+</tbody>
+</table>
+<p>Spacing is a 4px grid (<code>--space-1</code> = 4px ... <code>--space-16</code> = 64px). Radii:
+4 / 6 / 8 / 12 / 16 / full. Shadows: sm/md/lg.</p>
+<h2 id="typography">Typography</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Font</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Headings</td>
+<td><code>darkerGrotesque</code></td>
+<td>Display, tight line height</td>
+</tr>
+<tr>
+<td>Body / UI</td>
+<td><code>archivo</code></td>
+<td>15px base, 1.6 line height</td>
+</tr>
+<tr>
+<td>Code / labels</td>
+<td><code>berkeleyMono</code></td>
+<td>Small caps labels, code</td>
+</tr>
+<tr>
+<td>Max families</td>
+<td>3</td>
+<td>Never introduce another font</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules">Rules</h2>
+<p>Do:
+- Use <code>#FF6901</code> for interactive elements.
+- Use the 4px grid for every margin, padding and gap.
+- Use the radius and shadow scales, never arbitrary values.
+- Respect <code>prefers-reduced-motion</code>; motion is 150-300ms for micro-interactions.
+- Keep one accent; hierarchy comes from size, weight and color opacity.</p>
+<p>Don't:
+- Don't add colors outside the palette; extend the tokens first.
+- Don't add font families.
+- Don't use blur or backdrop-blur effects.
+- Don't zebra-stripe tables or lists.
+- Don't duplicate component patterns.</p>
+<h2 id="docs-site-mapping">Docs site mapping</h2>
+<p><code>assets/css/aetherin.css</code> implements this digest for the generated docs site:
+fixed sidebar with brand mark and grouped nav, sticky top bar with breadcrumbs
+and badges, 1024px content column, styled tables/code/blockquotes, Mermaid
+diagrams on surface cards, and a responsive fallback below 900px.</p>
+<h2 id="brand-and-logo">Brand and logo</h2>
+<p>The canonical Aetherin logo is the <strong>dimensional crest</strong> (<code>assets/brand/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Source</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aetherin-crest.svg</code></td>
+<td><code>/var/www/coming-soon/aetherin/logo.svg</code> on the Aetherin VPS (aetherin.org)</td>
+<td>Primary logo, docs sidebar brand mark</td>
+</tr>
+<tr>
+<td><code>favicon.svg</code></td>
+<td><code>/var/www/coming-soon/aetherin/favicon.svg</code></td>
+<td>Site favicon</td>
+</tr>
+<tr>
+<td><code>aetherin-full.png</code></td>
+<td><code>aetherin.org/assets/aetherin-full.png</code></td>
+<td>Crest with wordmark, portal/social</td>
+</tr>
+</tbody>
+</table>
+<p>Crest palette (the Aetherin project identity used by the docs site):</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ax-accent</code></td>
+<td><code>#38E8FF</code> (cyan signal channel)</td>
+</tr>
+<tr>
+<td><code>--ax-accent-hover</code></td>
+<td><code>#73C8FF</code></td>
+</tr>
+<tr>
+<td><code>--ax-accent-2</code></td>
+<td><code>#8B6BFF</code> (violet signal channel)</td>
+</tr>
+<tr>
+<td><code>--ax-brand-alloy</code></td>
+<td><code>#A8B4CB</code> (alloy shell)</td>
+</tr>
+</tbody>
+</table>
+<p>Note: <code>DESIGNs/projects/aetheris/tokens/tokens.json</code> declares <code>#FF6901</code> as the
+Aetheris accent (shared with the Merlin brand), and Games Reborn is ruby red
+(<code>#b81414</code> / <code>#ff263b</code>). The Aetherin identity used here is the crest's
+cyan/violet, not either of those.</p>
+<h2 id="where-the-design-sources-live">Where the design sources live</h2>
+<p>In the <code>aetherin-hq/design</code> checkout:</p>
+<ul>
+<li><code>DESIGNs/static/system.css</code> - full token set and components.</li>
+<li><code>DESIGNs/static/fonts/</code> - the woff2 fonts copied into <code>assets/fonts/</code>.</li>
+<li><code>DESIGNs/projects/aetheris/docs/references/</code> - DESIGN.md, COMPONENTS.md,
+  INTERACTIONS.md, LAYOUT.md, VISUAL_GUIDE.md.</li>
+<li><code>DESIGN-Collection/02-Merlin-Tribukait/06_design_tokens/</code> - brand tokens
+  (CSS, JSON, Tailwind preset).</li>
+</ul>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

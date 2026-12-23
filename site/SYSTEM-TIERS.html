@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System tiers · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-23</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link active" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / System tiers</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">System tiers</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#system-tiers">System tiers</a><ul>
+<li><a href="#tier-profiles">Tier profiles</a></li>
+<li><a href="#what-runs-where">What runs where</a></li>
+<li><a href="#result-differences">Result differences</a></li>
+<li><a href="#how-the-app-uses-the-tiers">How the app uses the tiers</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="system-tiers">System tiers</h1>
+<p>Aetherin targets three classes of hardware. The tiers are a guide for what the
+app should offer and what users should expect - not hard limits. The planner
+measures the real machine at runtime and decides from that.</p>
+<div class="mermaid">flowchart LR
+    subgraph Low["Low - entry"]
+        L1["CPU only / small iGPU<br/>8-16 GB RAM"]
+    end
+    subgraph Medium["Medium - mainstream"]
+        M1["dGPU 8-16 GB VRAM<br/>32 GB RAM · optional NPU"]
+    end
+    subgraph High["High - workstation"]
+        H1["dGPU 24 GB+ / unified 48 GB+<br/>64-128 GB RAM · NPU"]
+    end
+    L1 -->|"small models, router, remote/cloud"| F1["Chat + routing + workers"]
+    M1 -->|"7-14B locally, orchestration"| F2["Full local experience"]
+    H1 -->|"30-70B, long context, multi-model"| F3["Fleet hub + heavy models"]
+</div>
+<h2 id="tier-profiles">Tier profiles</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Low</strong></th>
+<th><strong>Medium</strong></th>
+<th><strong>High</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typical device</td>
+<td>Entry laptop, mini PC, old desktop</td>
+<td>Gaming laptop / mainstream desktop, 16-24 GB Apple</td>
+<td>Workstation, high-end desktop, 32 GB+ Apple</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td>4-8 cores</td>
+<td>8-16 cores</td>
+<td>16-32+ cores</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>8-16 GB</td>
+<td>32 GB</td>
+<td>64-128 GB</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>None or small iGPU (shared)</td>
+<td>dGPU 8-16 GB VRAM or iGPU</td>
+<td>dGPU 24 GB+ or unified 48 GB+</td>
+</tr>
+<tr>
+<td>NPU</td>
+<td>None or low-TOPS</td>
+<td>Optional (10-45 TOPS)</td>
+<td>Present (45+ TOPS)</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>50 GB free</td>
+<td>150 GB+ free</td>
+<td>500 GB+ free</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-runs-where">What runs where</h2>
+<p>All numbers are approximate and depend on the model, quantization and backend -
+the app always shows a measured estimate for the actual machine.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th><strong>Low</strong></th>
+<th><strong>Medium</strong></th>
+<th><strong>High</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Largest local model</td>
+<td>1-4B (Q4)</td>
+<td>7-14B (Q4-Q6)</td>
+<td>30-70B quantized, MoE</td>
+</tr>
+<tr>
+<td>Comfortable context</td>
+<td>4-8k</td>
+<td>16-64k</td>
+<td>128k+</td>
+</tr>
+<tr>
+<td>Concurrent models</td>
+<td>1</td>
+<td>2-3 (LRU)</td>
+<td>4+</td>
+</tr>
+<tr>
+<td>Small router model</td>
+<td>Yes (tiny)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Big instruction model</td>
+<td>Remote/cloud only</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Orchestration (big + small)</td>
+<td>Router + remote big</td>
+<td>Fully local</td>
+<td>Fully local, multiple tiers</td>
+</tr>
+<tr>
+<td>Vision / audio</td>
+<td>Remote</td>
+<td>Yes (if model supports)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Embeddings / rerank</td>
+<td>Small</td>
+<td>Yes</td>
+<td>Yes, concurrent</td>
+</tr>
+<tr>
+<td>Phone / edge workers</td>
+<td>Yes (as worker)</td>
+<td>Yes</td>
+<td>Yes (coordinator)</td>
+</tr>
+<tr>
+<td>LAN peers</td>
+<td>As client</td>
+<td>Both</td>
+<td>Hub for the whole fleet</td>
+</tr>
+<tr>
+<td>Expected generation speed</td>
+<td>2-15 tok/s</td>
+<td>20-90 tok/s</td>
+<td>30-120+ tok/s</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Chat, classify, route</td>
+<td>Daily driver, coding</td>
+<td>Heavy models, long context, serving</td>
+</tr>
+</tbody>
+</table>
+<h2 id="result-differences">Result differences</h2>
+<p>What actually changes between the tiers:</p>
+<ol>
+<li><strong>Model size and context</strong> - the dominant factor. Low runs a small model with
+   a short context; High runs a large one with a long context.</li>
+<li><strong>Whether orchestration is fully local</strong> - Low can still orchestrate, but the
+   "big" model is remote (LAN peer or cloud); Medium and High run both locally.</li>
+<li><strong>Concurrency</strong> - Medium keeps two or three models loaded with LRU eviction;
+   High keeps several and can dedicate one per role (chat, router, embeddings).</li>
+<li><strong>Feature availability</strong> - vision, embeddings and draft models are only
+   usable when the hardware can hold them alongside the chat model.</li>
+<li><strong>Speed</strong> - decode is memory-bandwidth bound, so a better GPU helps but a
+   bigger pool of devices mostly adds <em>capacity</em> and <em>choice</em>, not raw speed.</li>
+</ol>
+<h2 id="how-the-app-uses-the-tiers">How the app uses the tiers</h2>
+<ul>
+<li>First run detects the hardware and maps it to a tier for the recommendation
+  only; the planner still computes the real plan (fit, context, backend).</li>
+<li>The model catalog marks each model with the minimum tier and a fit verdict.</li>
+<li>Benchmarks are stored per device profile, so tier claims are replaced by the
+  user's measured numbers over time.</li>
+<li>The UI never hides a feature because of a tier - it explains when a feature
+  would need a remote backend or a smaller context instead.</li>
+</ul>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-23</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>
