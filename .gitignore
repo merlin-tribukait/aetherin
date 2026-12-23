@@ -60,3 +60,4 @@ nunit-*.xml
 site/
 __pycache__/
 *.pyc
+*.log
