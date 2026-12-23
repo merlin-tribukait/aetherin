@@ -71,16 +71,19 @@ The canonical Aetherin logo is the **dimensional crest** (`assets/brand/`):
 | `favicon.svg` | `/var/www/coming-soon/aetherin/favicon.svg` | Site favicon |
 | `aetherin-full.png` | `aetherin.org/assets/aetherin-full.png` | Crest with wordmark, portal/social |
 
-Crest palette (used for the brand glow, distinct from the UI accent):
+Crest palette (the Aetherin project identity used by the docs site):
 
 | Token | Value |
 | --- | --- |
-| `--ax-brand-signal` | `#38E8FF` (cyan signal channel) |
-| `--ax-brand-violet` | `#8B6BFF` (violet signal channel) |
+| `--ax-accent` | `#38E8FF` (cyan signal channel) |
+| `--ax-accent-hover` | `#73C8FF` |
+| `--ax-accent-2` | `#8B6BFF` (violet signal channel) |
 | `--ax-brand-alloy` | `#A8B4CB` (alloy shell) |
 
-The UI accent stays `#FF6901` from the design system; the crest keeps its own
-cyan/violet identity so the mark is never recolored.
+Note: `DESIGNs/projects/aetheris/tokens/tokens.json` declares `#FF6901` as the
+Aetheris accent (shared with the Merlin brand), and Games Reborn is ruby red
+(`#b81414` / `#ff263b`). The Aetherin identity used here is the crest's
+cyan/violet, not either of those.
 
 ## Where the design sources live
 

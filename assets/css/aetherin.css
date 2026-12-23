@@ -27,10 +27,12 @@
 }
 
 :root {
-  --ax-accent: #FF6901;
-  --ax-accent-hover: #E05A00;
-  --ax-accent-glow: rgba(255, 105, 1, 0.25);
-  --ax-accent-subtle: rgba(255, 105, 1, 0.1);
+  /* Aetherin identity: the master crest's cyan -> violet signal palette */
+  --ax-accent: #38E8FF;
+  --ax-accent-hover: #73C8FF;
+  --ax-accent-glow: rgba(56, 232, 255, 0.25);
+  --ax-accent-subtle: rgba(56, 232, 255, 0.1);
+  --ax-accent-2: #8B6BFF;
   --ax-bg: #0B0D0E;
   --ax-bg-subtle: #0F1214;
   --ax-surface-1: #14171A;
@@ -171,7 +173,7 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
 /* ---------- code ---------- */
 code {
   font-family: var(--font-mono); font-size: 13px;
-  background: var(--ax-surface-2); color: #FFB27A;
+  background: var(--ax-surface-2); color: #9BE9FF;
   border: 1px solid var(--ax-border-subdued);
   border-radius: var(--radius-xs); padding: 1px 5px;
 }

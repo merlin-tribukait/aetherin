@@ -85,7 +85,7 @@ TEMPLATE = """<!doctype html>
   if (window.mermaid) {{
     mermaid.initialize({{ startOnLoad: true, theme: "dark",
       themeVariables: {{ fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
-        primaryBorderColor: "#FF6901", lineColor: "#8E98A3", textColor: "#F4F5F6" }} }});
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" }} }});
   }}
 </script>
 </body>

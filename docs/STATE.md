@@ -21,9 +21,11 @@ improved from a truthful baseline instead of memory.
 - It contains `DESIGN-Collection/` (brand assets, tokens, component overviews,
   the Aetheris web/desktop/mobile/CLI mockups) and `DESIGNs/` (a living
   design-system portal generator with per-project docs and tokens).
-- The Aetherin docs site uses its tokens: dark surface `#0B0D0E`, orange accent
-  `#FF6901`, `archivo` body / `darkerGrotesque` headings / `berkeleyMono` code,
-  4px spacing grid, no blur, no zebra striping.
+- The Aetherin docs site uses its tokens: dark surface `#0B0D0E`,
+  `archivo` body / `darkerGrotesque` headings / `berkeleyMono` code, 4px
+  spacing grid, no blur, no zebra striping. Accent color: the crest's cyan
+  `#38E8FF` with violet `#8B6BFF` (the design system's `#FF6901` orange is
+  shared with the Merlin brand and is not used here; Games Reborn is ruby red).
 - **Brand/logo:** the canonical dimensional crest, taken from the Aetherin VPS
   (`/var/www/coming-soon/aetherin/logo.svg`, also served as
   `aetherin.org/assets/aetherin-full.png`), stored in `assets/brand/`
