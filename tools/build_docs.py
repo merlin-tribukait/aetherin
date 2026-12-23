@@ -51,8 +51,10 @@ TEMPLATE = """<!doctype html>
   {nav}
   </nav>
 </aside>
+<div class="scrim" id="scrim"></div>
 <div class="main">
   <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
     <div class="breadcrumbs">{breadcrumbs}</div>
     <div class="topbar-meta">
       <span class="badge dot">stable docs</span>
@@ -81,6 +83,18 @@ TEMPLATE = """<!doctype html>
       g.style.display = any ? '' : 'none';
     }});
   }});
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {{
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }}
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => {{ if (window.innerWidth > 900) setNav(false); }});
 </script>
 <script src="{root}assets/js/mermaid.min.js"></script>
 <script>
