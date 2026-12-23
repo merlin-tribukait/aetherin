@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aetherin — prototype</title>
+<meta name="description" content="Interactive prototype of the Aetherin desktop app, modelled on llama.app's tray flyout and overlay.">
+<link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+<style>
+/* Aetherin design tokens (mirrors assets/css/aetherin.css :root) */
+@font-face{font-family:'darkerGrotesque';src:url('../assets/fonts/darkerGrotesque-500.woff2') format('woff2');font-weight:500 700;font-display:swap}
+@font-face{font-family:'archivo';src:url('../assets/fonts/archivo-500.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'berkeleyMono';src:url('../assets/fonts/berkeleyMono-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'berkeleyMono';src:url('../assets/fonts/berkeleyMono-700.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --ax-accent:#38E8FF; --ax-accent-hover:#73C8FF; --ax-accent-glow:rgba(56,232,255,.25);
+  --ax-accent-subtle:rgba(56,232,255,.10); --ax-accent-2:#8B6BFF;
+  --ax-bg:#0B0D0E; --ax-bg-subtle:#0F1214; --ax-surface-1:#14171A; --ax-surface-2:#1B2024; --ax-surface-3:#242B30;
+  --ax-border-subdued:#1E2429; --ax-border:#2A333C; --ax-border-strong:#404D59;
+  --ax-text-1:#F4F5F6; --ax-text-2:#8E98A3; --ax-text-3:#58636E; --ax-text-inverse:#0B0D0E;
+  --ax-success:#10B981; --ax-warning:#F59E0B; --ax-danger:#EF4444; --ax-info:#0EA5E9;
+  --font-sans:'archivo',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-heading:'darkerGrotesque',-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'berkeleyMono','SFMono-Regular',Consolas,monospace;
+  --radius-sm:6px; --radius-md:8px; --radius-lg:12px; --radius-xl:16px; --radius-full:9999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ax-bg);color:var(--ax-text-1);font:15px/1.6 var(--font-sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ax-accent);outline-offset:2px;border-radius:2px}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--ax-surface-3);border-radius:var(--radius-full);border:2px solid var(--ax-bg)}
+::selection{background:var(--ax-accent);color:#05121A}
+
+/* ---------- desktop stage ---------- */
+.stage{position:fixed;inset:0 0 44px;background:
+  radial-gradient(900px 500px at 18% 8%,rgba(56,232,255,.09),transparent 60%),
+  radial-gradient(800px 480px at 85% 75%,rgba(139,107,255,.10),transparent 60%),
+  linear-gradient(rgba(56,232,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,232,255,.03) 1px,transparent 1px),
+  var(--ax-bg);background-size:auto,auto,48px 48px,48px 48px,auto;overflow:hidden}
+.taskbar{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:rgba(15,18,20,.94);border-top:1px solid var(--ax-border-subtle);backdrop-filter:blur(10px);z-index:60}
+.tb-launch{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:var(--radius-md);border:1px solid transparent}
+.tb-launch:hover{background:var(--ax-surface-2)} .tb-launch.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent)}
+.tb-launch img{width:20px;height:20px}.tb-launch span{font:700 13px var(--font-heading);letter-spacing:.06em;text-transform:uppercase}
+.tb-tray{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--ax-text-2);font-size:12.5px}
+.tray-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--radius-md);border:1px solid transparent}
+.tray-btn:hover{background:var(--ax-surface-2)} .tray-btn.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent)}
+.tray-btn img{width:18px;height:18px} .tray-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--ax-success);box-shadow:0 0 6px var(--ax-success)}
+.tray-btn .dot.amber{background:var(--ax-warning);box-shadow:0 0 6px var(--ax-warning)}
+#clock{font-family:var(--font-mono);font-size:12px;color:var(--ax-text-2)}
+.hint{position:absolute;left:16px;bottom:14px;font-family:var(--font-mono);font-size:11.5px;color:var(--ax-text-3);z-index:5}
+kbd{font:700 11px var(--font-mono);color:var(--ax-text-1);background:var(--ax-surface-2);border:1px solid var(--ax-border-strong);border-bottom-width:2px;border-radius:4px;padding:1px 5px}
+
+/* ---------- shared chrome ---------- */
+.win{background:var(--ax-bg-subtle);border:1px solid var(--ax-border-strong);border-radius:var(--radius-xl);
+  box-shadow:0 24px 64px rgba(0,0,0,.65),0 0 0 1px rgba(56,232,255,.06);overflow:hidden}
+.titlebar{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 16px;background:var(--ax-surface-1);border-bottom:1px solid var(--ax-border-subtle);user-select:none}
+.titlebar .crest{width:20px;height:20px}
+.titlebar .t{font:700 13px var(--font-heading);letter-spacing:.05em;text-transform:uppercase}
+.titlebar .t small{color:var(--ax-text-3);font:400 11px var(--font-mono);letter-spacing:0;text-transform:none;margin-left:8px}
+.wctl{margin-left:auto;display:flex;gap:2px}
+.wctl button{width:44px;height:32px;border-radius:var(--radius-sm);font-size:14px;color:var(--ax-text-2)}
+.wctl button:hover{background:var(--ax-surface-3);color:var(--ax-text-1)}
+.wctl button.close:hover{background:#C42B1C;color:#fff}
+
+/* ---------- main window ---------- */
+#mainWin{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);width:min(1180px,94vw);height:min(720px,86vh);display:flex;flex-direction:column;z-index:20}
+#mainWin.hidden{display:none}
+.app{display:flex;flex:1;min-height:0}
+.nav{width:212px;flex:none;padding:16px 10px;border-right:1px solid var(--ax-border-subtle);display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:var(--radius-md);color:var(--ax-text-2);font-size:14px;border-left:2px solid transparent}
+.nav button .ic{width:16px;text-align:center;font-size:13px}
+.nav button:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+.nav button.on{background:var(--ax-accent-subtle);border-left-color:var(--ax-accent);color:var(--ax-text-1)}
+.nav .sep{height:1px;background:var(--ax-border-subtle);margin:12px 4px}
+.nav .foot{margin-top:auto;padding:10px 12px;font:11px var(--font-mono);color:var(--ax-text-3);line-height:1.7}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--ax-border-subtle);background:rgba(11,13,14,.5)}
+.topbar .dot{width:9px;height:9px;border-radius:50%;background:var(--ax-success);box-shadow:0 0 8px var(--ax-success)}
+.topbar .brand{font:700 16px var(--font-heading);letter-spacing:.05em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--ax-border);border-radius:var(--radius-full);background:var(--ax-surface-1);font-size:12.5px;color:var(--ax-text-2)}
+.pill:hover{border-color:var(--ax-accent);color:var(--ax-text-1)}
+.pill b{color:var(--ax-text-1);font-weight:600}
+.pill .caret{color:var(--ax-text-3)}
+.topbar .gpu{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--ax-text-2);display:flex;gap:14px;align-items:center}
+.topbar .gpu b{color:var(--ax-accent)}
+.view{display:none;flex:1;min-height:0;overflow-y:auto;padding:20px 24px}
+.view.on{display:block}
+.view h2{margin:0 0 4px;font:700 24px var(--font-heading)}
+.view .lede{color:var(--ax-text-2);margin:0 0 18px;max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:14px 16px}
+.card h3{margin:0 0 6px;font:700 12px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3)}
+.card .big{font:700 26px var(--font-heading)} .card p{margin:4px 0 0;color:var(--ax-text-2);font-size:13px}
+.card.hl{border-color:var(--ax-accent);box-shadow:0 0 0 1px var(--ax-accent-subtle),0 0 24px rgba(56,232,255,.12)}
+.seg{display:inline-flex;border:1px solid var(--ax-border);border-radius:var(--radius-full);overflow:hidden}
+.seg button{padding:7px 18px;color:var(--ax-text-2);font-weight:600}
+.seg button.on{background:var(--ax-accent);color:var(--ax-text-inverse)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--ax-border)}
+td{padding:9px 10px;border-bottom:1px solid var(--ax-border-subtle);color:var(--ax-text-2)}
+td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mono);font-size:12.5px}
+.chip{display:inline-block;padding:2px 8px;border-radius:var(--radius-full);font:600 11px var(--font-mono);border:1px solid var(--ax-border);color:var(--ax-text-2);background:var(--ax-surface-2)}
+.chip.ok{color:var(--ax-success);border-color:rgba(16,185,129,.4)} .chip.warn{color:var(--ax-warning);border-color:rgba(245,158,11,.4)} .chip.cy{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:var(--radius-md);border:1px solid var(--ax-border);background:var(--ax-surface-2);font-weight:600;font-size:13.5px}
+.btn:hover{border-color:var(--ax-accent)}
+.btn.primary{background:var(--ax-accent);border-color:var(--ax-accent);color:var(--ax-text-inverse)}
+.btn.primary:hover{background:var(--ax-accent-hover)}
+.btn.danger:hover{border-color:var(--ax-danger);color:var(--ax-danger)}
+.btn.sm{padding:5px 11px;font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mut{color:var(--ax-text-2)} .mono{font-family:var(--font-mono)}
+.progress{height:6px;border-radius:var(--radius-full);background:var(--ax-surface-3);overflow:hidden;min-width:110px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--ax-accent),var(--ax-accent-2));width:0;transition:width .3s}
+
+/* ---------- chat ---------- */
+#chatView{display:none;flex-direction:column;min-height:0}
+#chatView.on{display:flex}
+.msgs{flex:1;overflow-y:auto;padding:18px 24px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:78%}
+.msg .who{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-3);margin-bottom:4px}
+.msg.user{align-self:flex-end;background:var(--ax-accent-subtle);border:1px solid rgba(56,232,255,.25);border-radius:var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);padding:10px 14px}
+.msg.assistant{align-self:flex-start;background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:4px var(--radius-lg) var(--radius-lg) var(--radius-lg);padding:10px 14px}
+.msg .route{margin-top:8px;padding-top:8px;border-top:1px dashed var(--ax-border);font:12px var(--font-mono);color:var(--ax-text-2)}
+.msg .route b{color:var(--ax-accent)} .msg .route .why{color:var(--ax-accent-2)}
+.composer{padding:12px 24px 16px;border-top:1px solid var(--ax-border-subtle)}
+.composer .box{display:flex;align-items:center;gap:8px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-lg);padding:6px 8px 6px 14px}
+.composer input{flex:1;background:none;border:none;outline:none;font-size:14.5px}
+.composer .tools{display:flex;gap:4px}
+.composer .tools button{padding:7px 10px;border-radius:var(--radius-md);color:var(--ax-text-2);font-size:13px}
+.composer .tools button:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+.composer .tools button.on{color:var(--ax-accent);background:var(--ax-accent-subtle)}
+.send{background:var(--ax-accent);color:var(--ax-text-inverse);font-weight:700;border-radius:var(--radius-md);padding:9px 18px}
+.send:hover{background:var(--ax-accent-hover)} .send:disabled{opacity:.5;cursor:default}
+.typing{display:inline-flex;gap:4px;padding:4px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--ax-accent);animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--ax-accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- tray flyout (mirrors Llama-Windows MainWindow.xaml) ---------- */
+#flyout{position:fixed;right:14px;bottom:56px;width:420px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;z-index:50}
+#flyout.hidden{display:none}
+.fly-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--ax-border-subtle)}
+.fly-head img{width:24px;height:24px}
+.fly-head .name{font:700 15px var(--font-heading);letter-spacing:.05em;text-transform:uppercase}
+.fly-head .sub{font:11px var(--font-mono);color:var(--ax-text-3)}
+.fly-head .icons{margin-left:auto;display:flex;gap:4px}
+.icon-btn{width:32px;height:32px;border-radius:var(--radius-md);display:grid;place-items:center;color:var(--ax-text-2);font-size:15px}
+.icon-btn:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+.banner{display:flex;gap:10px;align-items:center;margin:12px 14px 0;padding:10px 12px;border-radius:var(--radius-md);border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.08);font-size:13px}
+.banner a{color:var(--ax-warning);font-weight:600}
+.fly-scroll{overflow-y:auto;padding:6px 8px 10px}
+.fly-sec{font:700 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3);padding:12px 10px 6px}
+.mrow{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:var(--radius-md)}
+.mrow:hover{background:var(--ax-surface-2)}
+.mrow .tile{position:relative;width:36px;height:36px;flex:none;border-radius:var(--radius-md);display:grid;place-items:center;font:700 15px var(--font-heading);background:linear-gradient(135deg,var(--ax-surface-3),var(--ax-surface-2));border:1px solid var(--ax-border);color:var(--ax-accent)}
+.mrow .tile .run{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:var(--ax-success);border:2px solid var(--ax-bg-subtle);display:none}
+.mrow.running .tile .run{display:block}
+.mrow .info{min-width:0;flex:1}
+.mrow .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .meta{font:12px var(--font-mono);color:var(--ax-text-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mrow .acts{display:flex;gap:4px;align-items:center}
+.mrow .acts .btn{padding:5px 10px;font-size:12px}
+.sep-browse{display:flex;align-items:center;gap:10px;padding:8px 10px;color:var(--ax-text-3);font:600 12px var(--font-mono);letter-spacing:.06em}
+.sep-browse::before,.sep-browse::after{content:'';flex:1;height:1px;background:var(--ax-border-subtle)}
+.hub{padding:4px 10px 8px}
+.hub .searchrow{display:flex;gap:8px}
+.hub input{flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:8px 12px;font-size:13.5px;outline:none}
+.hub input:focus{border-color:var(--ax-accent)}
+.fly-foot{display:flex;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--ax-border-subtle);font:11.5px var(--font-mono);color:var(--ax-text-3)}
+.state-dot{width:8px;height:8px;border-radius:50%;background:var(--ax-success);display:inline-block}
+.state-dot.amber{background:var(--ax-warning)}
+
+/* ---------- overlay (Alt+Space) ---------- */
+#overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:70;background:rgba(4,6,7,.55);backdrop-filter:blur(3px)}
+#overlay.hidden{display:none}
+.ov-card{width:min(720px,92vw);background:var(--ax-bg-subtle);border:1px solid var(--ax-border-strong);border-radius:var(--radius-xl);box-shadow:0 24px 64px rgba(0,0,0,.7);overflow:hidden}
+.ov-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--ax-border-subtle)}
+.ov-head img{width:20px;height:20px}
+.ov-head .name{font:700 13px var(--font-heading);letter-spacing:.05em;text-transform:uppercase}
+.ov-chip{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border:1px solid var(--ax-border);border-radius:var(--radius-full);background:var(--ax-surface-1);font-size:12.5px}
+.ov-chip .state-dot{box-shadow:0 0 6px var(--ax-success)}
+.ov-body{padding:18px 20px 8px;min-height:120px}
+.ov-body .ans{white-space:pre-wrap;font-size:14.5px}
+.ov-foot{display:flex;align-items:center;gap:8px;padding:12px 16px 16px}
+.ov-foot input{flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-lg);padding:12px 14px;outline:none}
+.ov-foot input:focus{border-color:var(--ax-accent)}
+.ov-hint{padding:0 16px 14px;font:11.5px var(--font-mono);color:var(--ax-text-3)}
+.empty{color:var(--ax-text-3);font-size:13.5px}
+@media (max-width:760px){ .nav{display:none} #mainWin{width:97vw;height:88vh} #flyout{width:min(420px,94vw)} }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="hint"><kbd>Alt</kbd>+<kbd>Space</kbd> overlay &nbsp;·&nbsp; <kbd>Esc</kbd> dismiss &nbsp;·&nbsp; tray icon → flyout &nbsp;·&nbsp; prototype, no backend</div>
+
+  <!-- ================= MAIN WINDOW ================= -->
+  <section class="win" id="mainWin" aria-label="Aetherin main window">
+    <div class="titlebar">
+      <img class="crest" src="../assets/brand/aetherin-crest.svg" alt="">
+      <span class="t">Aetherin<small>main window · prototype</small></span>
+      <div class="wctl">
+        <button aria-label="Minimise">—</button><button aria-label="Maximise">▢</button>
+        <button class="close" id="winClose" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="app">
+      <nav class="nav" id="nav"></nav>
+      <div class="content">
+        <div class="topbar">
+          <span class="dot" id="srvDot"></span>
+          <span class="brand">Aetherin</span>
+          <button class="pill" id="modePill" title="Routing mode">Auto <span class="caret">▾</span></button>
+          <button class="pill" id="bigPill" title="Pinned big model">big <span class="caret">▾</span></button>
+          <div class="gpu"><span>GPU · <b id="gpuUse">6.1/12.2 GB</b></span><span id="netPill">● Local</span></div>
+        </div>
+
+        <!-- CHAT -->
+        <div class="view" id="view-chat"></div>
+        <!-- HOME -->
+        <div class="view" id="view-home"></div>
+        <!-- MODELS -->
+        <div class="view" id="view-models"></div>
+        <!-- FLEET -->
+        <div class="view" id="view-fleet"></div>
+        <!-- ROUTING -->
+        <div class="view" id="view-routing"></div>
+        <!-- TASKS -->
+        <div class="view" id="view-tasks"></div>
+        <!-- PROFILES -->
+        <div class="view" id="view-profiles"></div>
+        <!-- SETTINGS -->
+        <div class="view" id="view-settings"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRAY FLYOUT ================= -->
+  <section class="win" id="flyout" aria-label="Tray flyout">
+    <div class="fly-head">
+      <img src="../assets/brand/aetherin-crest.svg" alt="">
+      <div><div class="name">Aetherin</div><div class="sub" id="flySub">1 model loaded</div></div>
+      <div class="icons">
+        <button class="icon-btn" title="Open chat" data-act="open-chat">💬</button>
+        <button class="icon-btn" title="Settings" data-act="settings">⚙</button>
+        <button class="icon-btn" title="Quit" data-act="quit">✕</button>
+      </div>
+    </div>
+    <div class="banner" id="updateBanner">
+      <span>●</span><span><b>New version available</b> — <a href="#" id="updateLink">v0.2.0</a></span>
+      <button class="icon-btn" style="margin-left:auto" id="bannerX" aria-label="Dismiss">✕</button>
+    </div>
+    <div class="fly-scroll">
+      <div class="fly-sec">Models</div>
+      <div id="flyModels"></div>
+      <div class="sep-browse">Browse more</div>
+      <div id="flyFamilies"></div>
+      <div class="fly-sec">Hub search</div>
+      <div class="hub">
+        <div class="searchrow">
+          <input id="hubSearch" type="search" placeholder="Search Hugging Face models…" autocomplete="off">
+          <button class="btn" id="hubGo">Search</button>
+        </div>
+        <div id="hubResults"></div>
+      </div>
+    </div>
+    <div class="fly-foot"><span id="flyVer">Aetherin 0.1.0 · llama.cpp bXXXX</span><span id="flyStatus">● server ready</span></div>
+  </section>
+
+  <!-- ================= OVERLAY ================= -->
+  <div id="overlay" class="hidden" role="dialog" aria-label="Quick chat overlay">
+    <div class="ov-card">
+      <div class="ov-head">
+        <img src="../assets/brand/aetherin-crest.svg" alt="">
+        <span class="name">Aetherin</span>
+        <span class="ov-chip"><span class="state-dot" id="ovDot"></span><span id="ovChip">No model</span></span>
+      </div>
+      <div class="ov-body" id="ovBody"><p class="empty">Ask anything — the loaded model answers here. <kbd>Esc</kbd> hides instead of closing.</p></div>
+      <div class="ov-foot">
+        <input id="ovInput" placeholder="Ask anything…" autocomplete="off">
+        <button class="send" id="ovSend">Send</button>
+      </div>
+      <div class="ov-hint">Spotlight chat · last conversation is remembered · <kbd>Esc</kbd> dismiss</div>
+    </div>
+  </div>
+</div>
+
+<div class="taskbar">
+  <button class="tb-launch on" id="launchBtn"><img src="../assets/brand/aetherin-crest.svg" alt=""><span>Aetherin</span></button>
+  <div class="tb-tray">
+    <span class="mono" style="font-size:12px">▲ 2 services</span>
+    <button class="tray-btn on" id="trayBtn" title="Aetherin tray"><img src="../assets/brand/aetherin-crest.svg" alt=""><span class="dot" id="trayDot"></span><span id="trayState">Local</span></button>
+    <span id="clock">--:--</span>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- state: one source of truth across flyout / main / overlay ---------- */
+const TIERS = {
+  low:    {label:"Low",    big:"qwen2.5-3b-instruct (Q4)", gpu:"—/— GB", tok:[2,15],  ctx:"4–8k",  note:"Entry laptop / mini PC · CPU or small iGPU · 8–16 GB RAM"},
+  medium: {label:"Medium", big:"qwen2.5-9b-instruct (Q5)",  gpu:"6.1/12.2 GB", tok:[20,90], ctx:"16–64k", note:"Gaming laptop / mainstream desktop · dGPU 8–16 GB · 32 GB RAM"},
+  high:   {label:"High",   big:"qwen2.5-32b-instruct (Q4)", gpu:"18/24 GB", tok:[30,120], ctx:"128k+", note:"Workstation · dGPU 24 GB+ · 64–128 GB RAM"}
+};
+const state = {
+  tier:"medium", loaded:"big", // model id currently loaded (single source of truth)
+  models:[
+    {id:"big",    name:"Qwopus 9B Coder",      params:"9B · Q5_K_M", size:"5.6 GB", role:"big",        badges:["Audio","Video"], progress:null},
+    {id:"router", name:"LFM 1.2B",             params:"1.2B · Q8_0", size:"1.3 GB", role:"router",     badges:[], progress:null},
+    {id:"vision", name:"Gemma 3 4B",           params:"4B · Q4_K_M", size:"2.6 GB", role:"vision",     badges:["Video"], progress:null},
+    {id:"embed",  name:"nomic-embed-text",     params:"137M · F16",  size:"274 MB", role:"embedding",  badges:[], progress:null}
+  ],
+  families:[
+    {name:"llama-3.1",   sizes:"8B · 70B · 405B", desc:"Meta's open-weight instruction family — strong general chat and code.", dl:0},
+    {name:"qwen2.5",     sizes:"3B · 7B · 14B · 32B · 72B", desc:"Broad multilingual coverage; long-context variants to 128k.", dl:0},
+    {name:"gemma-3",     sizes:"1B · 4B · 12B · 27B", desc:"Google's multimodal family — text + image input.", dl:0},
+    {name:"phi-4",       sizes:"14B", desc:"Compact reasoning-leaning model; good small-big balance.", dl:0},
+    {name:"deepseek-r1", sizes:"7B · 14B · 32B", desc:"Reasoning-focused; thinking traces on by default.", dl:0}
+  ],
+  hub:[
+    {name:"mistral-7b-instruct-v0.3", meta:"7B · Q4 · 4.1 GB · GGUF", dl:0},
+    {name:"llama-3.1-8b-instruct",     meta:"8B · Q4 · 4.9 GB · GGUF", dl:0},
+    {name:"phi-4-14b",                meta:"14B · Q4 · 8.2 GB · GGUF", dl:0},
+    {name:"nomic-embed-text-v1.5",     meta:"137M · F16 · 274 MB · GGUF", dl:0},
+    {name:"bge-reranker-base",        meta:"568M · F16 · 1.1 GB · GGUF", dl:0}
+  ]
+};
+const $ = s => document.querySelector(s);
+const loadedModel = () => state.models.find(m => m.id === state.loaded) || null;
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- sync: loaded state -> flyout, topbar, overlay, tray ---------- */
+function syncSurfaces(){
+  const lm = loadedModel();
+  $("#flySub").textContent = lm ? `1 model loaded · ${lm.name}` : "No model loaded";
+  $("#flyStatus").textContent = lm ? `● ${lm.name} · CUDA` : "● server ready";
+  $("#ovChip").textContent = lm ? `${lm.name} · ${lm.role}` : "No model";
+  $("#ovDot").classList.toggle("amber", !lm);
+  $("#trayDot").classList.toggle("amber", !lm);
+  $("#trayState").textContent = lm ? "Local" : "Idle";
+  $("#srvDot").style.background = lm ? "var(--ax-success)" : "var(--ax-warning)";
+  $("#srvDot").style.boxShadow = lm ? "0 0 8px var(--ax-success)" : "0 0 8px var(--ax-warning)";
+  $("#bigPill").innerHTML = `${lm ? esc(lm.name) : "big"} <span class="caret">▾</span>`;
+  $("#gpuUse").textContent = TIERS[state.tier].gpu;
+  renderFlyModels(); renderFlyFamilies();
+}
+
+/* ---------- flyout (mirrors Llama-Windows MainWindow.xaml) ---------- */
+function renderFlyModels(){
+  $("#flyModels").innerHTML = state.models.map(m => `
+    <div class="mrow ${m.id === state.loaded ? "running" : ""}">
+      <div class="tile">${esc(m.name.slice(0,1).toUpperCase())}<span class="run"></span></div>
+      <div class="info">
+        <div class="nm">${esc(m.name)}</div>
+        <div class="meta"><span>${esc(m.params)} · ${esc(m.size)}</span>
+          <span class="chip cy">${esc(m.role)}</span>
+          ${m.badges.map(b => `<span class="chip">${b}</span>`).join("")}</div>
+      </div>
+      <div class="acts">
+        ${m.progress != null ? `<div class="progress"><i style="width:${m.progress}%"></i></div>
+          <button class="btn" data-dl="${m.id}">Cancel</button>` :
+          m.id === state.loaded ? `<button class="btn" data-stop="${m.id}">Stop</button>
+                      <button class="btn primary" data-chat="${m.id}">Chat</button>` :
+          `<button class="btn" data-load="${m.id}">▶ Load</button>`}
+      </div>
+    </div>`).join("");
+}
+function renderFlyFamilies(){
+  $("#flyFamilies").innerHTML = state.families.map((f,i) => `
+    <div class="mrow">
+      <div class="tile" style="font-size:11px">≡</div>
+      <div class="info">
+        <div class="nm">${esc(f.name)} <span style="color:var(--ax-text-3)">│</span> <span style="font:12px var(--font-mono);color:var(--ax-text-2)">${esc(f.sizes)}</span></div>
+        <div class="meta"><span style="font-family:var(--font-sans)">${esc(f.desc)}</span></div>
+        ${f.dl ? `<div class="progress" style="margin-top:6px"><i style="width:${f.dl}%"></i></div>` : ""}
+      </div>
+      <div class="acts">${f.dl ? `<button class="btn" data-fdl="${i}">Cancel</button>` :
+        `<button class="btn primary" data-fdl="${i}">Download</button>`}</div>
+    </div>`).join("");
+}
+function renderHub(q=""){
+  const rows = state.hub.filter(h => !q || h.name.toLowerCase().includes(q.toLowerCase()));
+  $("#hubResults").innerHTML = rows.length ? rows.map((h,i) => `
+    <div class="mrow">
+      <div class="tile" style="font-size:11px">⬇</div>
+      <div class="info"><div class="nm">${esc(h.name)}</div><div class="meta"><span>${esc(h.meta)}</span></div>
+      ${h.dl ? `<div class="progress" style="margin-top:6px"><i style="width:${h.dl}%"></i></div>` : ""}</div>
+      <div class="acts">${h.dl ? `<button class="btn" data-hdl="${state.hub.indexOf(h)}">Cancel</button>` :
+        `<button class="btn" data-hdl="${state.hub.indexOf(h)}">Download</button>`}</div>
+    </div>`).join("") :
+    `<p class="empty" style="padding:10px">No results for “${esc(q)}”.</p>`;
+}
+function startDownload(get, set, onDone){
+  const id = setInterval(() => {
+    const v = Math.min(100, (get() || 0) + 4 + Math.random() * 6);
+    set(v); syncSurfaces(); renderHub($("#hubSearch").value);
+    if (v >= 100){ clearInterval(id); onDone && onDone(); }
+  }, 160);
+}
+document.addEventListener("click", e => {
+  const load = e.target.closest("[data-load]"), stop = e.target.closest("[data-stop]"),
+        chat = e.target.closest("[data-chat]"), dl = e.target.closest("[data-dl]"),
+        fdl = e.target.closest("[data-fdl]"), hdl = e.target.closest("[data-hdl]");
+  if (load){ const m = state.models.find(x => x.id === load.dataset.load); m.progress = 0; state._dl = startDownload(()=>m.progress, v=>m.progress=v, ()=>{ m.progress=null; state.loaded=m.id; syncSurfaces(); }); }
+  if (stop){ state.loaded = null; syncSurfaces(); }
+  if (chat){ switchView("chat"); $("#flyout").classList.add("hidden"); $("#trayBtn").classList.remove("on"); }
+  if (dl){ const m = state.models.find(x => x.id === dl.dataset.dl); if (m && state._dl){ clearInterval(state._dl); m.progress = null; syncSurfaces(); } }
+  if (fdl){ const f = state.families[+fdl.dataset.fdl]; f.dl = f.dl ? 0 : 1;
+    if (f.dl) startDownload(()=>f.dl, v=>f.dl=v, ()=>{ f.dl = 0; }); }
+  if (hdl){ const h = state.hub[+hdl.dataset.hdl]; h.dl = h.dl ? 0 : 1;
+    if (h.dl) startDownload(()=>h.dl, v=>h.dl=v, ()=>{ h.dl = 0; renderHub($("#hubSearch").value); }); }
+});
+$("#hubSearch").addEventListener("input", e => renderHub(e.target.value));
+$("#hubGo").addEventListener("click", () => renderHub($("#hubSearch").value));
+$("#bannerX").addEventListener("click", () => $("#updateBanner").style.display = "none");
+$("#updateLink").addEventListener("click", e => e.preventDefault());
+
+/* ---------- main window views ---------- */
+const NAV = [
+  ["home","⌂","Home"], ["chat","💬","Chat"], ["models","▦","Models"],
+  ["fleet","⬡","Fleet & Devices"], ["routing","⇄","Routing"],
+  ["tasks","☰","Tasks & Workers"], ["profiles","◈","Profiles & Benchmarks"], ["settings","⚙","Settings"]
+];
+$("#nav").innerHTML = NAV.map(([id,ic,label]) =>
+  `<button data-view="${id}"><span class="ic">${ic}</span>${label}</button>`).join("") +
+  `<div class="sep"></div><div class="foot">Aetherin 0.1.0 · llama.cpp bXXXX<br>prototype — no backend, state is local</div>`;
+function switchView(id){
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === id));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === `view-${id}`));
+  if (id === "chat") $("#chatView").classList.add("on");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".nav button"); if (b) switchView(b.dataset.view);
+});
+$("#winClose").addEventListener("click", () => { $("#mainWin").classList.add("hidden"); $("#launchBtn").classList.remove("on"); });
+$("#launchBtn").addEventListener("click", () => { $("#mainWin").classList.remove("hidden"); $("#launchBtn").classList.add("on"); });
+$("#trayBtn").addEventListener("click", () => {
+  $("#flyout").classList.toggle("hidden"); $("#trayBtn").classList.toggle("on");
+});
+document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.act === "open-chat") switchView("chat");
+  if (b.dataset.act === "settings") switchView("settings");
+  if (b.dataset.act === "quit"){ $("#flyout").classList.add("hidden"); $("#mainWin").classList.add("hidden"); }
+}));
+
+/* ----- Home ----- */
+$("#view-home").innerHTML = `
+  <h2>Home / Status</h2>
+  <p class="lede">Hardware detection, loaded models, running servers and privacy state. The tier is a
+  recommendation only — the planner measures the real machine at runtime.</p>
+  <div class="row" style="margin-bottom:16px"><span class="mut">System tier</span>
+    <div class="seg" id="tierSeg">${Object.keys(TIERS).map(k =>
+      `<button data-tier="${k}" class="${k===state.tier?'on':''}">${TIERS[k].label}</button>`).join("")}</div>
+    <span class="mut" id="tierNote" style="font-size:13px"></span>
+  </div>
+  <div class="cards" id="hwCards"></div>
+  <h2 style="margin-top:22px">Recommended starter</h2>
+  <div class="card hl"><h3>Big model</h3><div class="big" id="recBig"></div>
+    <p id="recBigNote"></p>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="recLoad">Load recommended</button>
+    <button class="btn" id="startAll">Start all</button><button class="btn" id="stopAll">Stop all</button></div></div>`;
+function renderHome(){
+  const t = TIERS[state.tier];
+  $("#tierNote").textContent = t.note;
+  $("#recBig").textContent = t.big;
+  $("#recBigNote").textContent = `Comfortable context ${t.ctx} · expected ${t.tok[0]}–${t.tok[1]} tok/s on this tier.`;
+  const lm = loadedModel();
+  $("#hwCards").innerHTML = [
+    ["CPU", "8 cores", "planner measured at first run"], ["RAM", "32 GB", "system memory, not VRAM"],
+    ["GPU", t.gpu, "local backend · CUDA"], ["Context", t.ctx, "comfortable for this tier"],
+    ["Server", lm ? lm.name : "idle", lm ? "running · local" : "no model loaded"]
+  ].map(([h,v,p]) => `<div class="card"><h3>${h}</h3><div class="big">${v}</div><p>${p}</p></div>`).join("");
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tier]"); if (t){ state.tier = t.dataset.tier;
+    document.querySelectorAll("#tierSeg button").forEach(b => b.classList.toggle("on", b === t));
+    renderHome(); syncSurfaces(); }
+  if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big"); state.loaded = m.id; syncSurfaces(); }
+  if (e.target.id === "startAll"){ state.loaded = state.models.find(x => x.role === "big").id; syncSurfaces(); }
+  if (e.target.id === "stopAll"){ state.loaded = null; syncSurfaces(); }
+});
+
+/* ----- Chat ----- */
+$("#view-chat").id = "chatView";
+$("#chatView").innerHTML = `
+  <div class="msgs" id="msgs">
+    <div class="msg assistant"><div class="who">Aetherin · Auto</div>
+      <div>Hi — ask anything. Routing is <b>Auto</b>: the router decides between the loaded
+      big model and the tiny router, and every answer shows why it was routed that way.</div></div>
+  </div>
+  <div class="composer"><form class="box" id="chatForm">
+    <input id="chatInput" placeholder="Ask anything… (Enter to send)" autocomplete="off">
+    <div class="tools">
+      <button type="button" title="Attach">📎</button>
+      <button type="button" title="Tools">🛠</button>
+      <button type="button" id="thinkBtn" class="on" title="Thinking">💭</button>
+    </div>
+    <button class="send" id="chatSend">Send</button>
+  </form></div>`;
+$("#thinkBtn").addEventListener("click", e => e.currentTarget.classList.toggle("on"));
+function routeFor(text){
+  const t = text.toLowerCase();
+  const code = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(t);
+  const chat = /\b(hi|hello|hey|who are you|what can you do)\b/.test(t);
+  return code ? {to:"big · BIG", via:"llm-router+keyword", note:"code keyword matched"}
+       : chat ? {to:"router · LFM 1.2B", via:"llm-router", note:"short conversational turn"}
+       : {to:"big · BIG", via:"llm-router", note:"router confidence 0.87"};
+}
+const REPLIES = {
+  code:"Here is a clean, working approach — I kept it dependency-free and named the moving parts so the intent is obvious at a glance. Want me to adapt it to a specific language or framework?",
+  chat:"I am Aetherin, a local-first assistant. I run on this machine through the llama.cpp server, so your prompts stay on your device unless you opt into a cloud backend.",
+  default:"That one needs a closer look — in a real build I would check the relevant docs, measure the actual hardware instead of guessing, and verify against the running server before answering."
+};
+function streamInto(el, text, done){
+  let i = 0; el.innerHTML = "";
+  const timer = setInterval(() => {
+    i += 3; el.textContent = text.slice(0, i);
+    if (i >= text.length){ clearInterval(timer); done && done(); }
+  }, 18);
+}
+$("#chatForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const inp = $("#chatInput"), text = inp.value.trim(); if (!text) return;
+  inp.value = ""; $("#chatSend").disabled = true;
+  const box = $("#msgs");
+  box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(text)}</div></div>`);
+  const r = routeFor(text), t = TIERS[state.tier];
+  const tok = Math.round(t.tok[0] + Math.random() * (t.tok[1] - t.tok[0]));
+  const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
+              : /\b(hi|hello|hey|who are you|what can you do)\b/.test(text.toLowerCase()) ? REPLIES.chat : REPLIES.default;
+  const id = "a" + Date.now();
+  box.insertAdjacentHTML("beforeend",
+    `<div class="msg assistant" id="${id}"><div class="who">Aetherin · Auto</div>
+      <div class="body"><span class="typing"><i></i><i></i><i></i></span></div>
+      <div class="route">routed to: <b>${r.to}</b> · ${r.via} · <span class="why">why: ${r.note}</span><br>
+      <span id="${id}-meta">…</span></div></div>`);
+  box.scrollTop = box.scrollHeight;
+  setTimeout(() => {
+    const el = document.querySelector(`#${id} .body`);
+    streamInto(el, reply, () => {
+      document.querySelector(`#${id}-meta`).textContent =
+        `${tok} tok/s · ${(reply.length / tok).toFixed(1)} s · CUDA · local`;
+      $("#chatSend").disabled = false; box.scrollTop = box.scrollHeight;
+    });
+  }, 450);
+});
+
+/* ----- Models ----- */
+$("#view-models").innerHTML = `
+  <h2>Models</h2>
+  <p class="lede">Catalog search, installed list, role tags (<span class="chip cy">big</span> <span class="chip">router</span>
+  <span class="chip">embedding</span> <span class="chip">draft</span> <span class="chip">vision</span>), quant details and a VRAM estimate.</p>
+  <div class="row" style="margin-bottom:14px"><input id="modelSearch" placeholder="Search installed + catalog…"
+    style="flex:1;max-width:420px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none"></div>
+  <table><thead><tr><th>Model</th><th>Role</th><th>Quant</th><th>Size</th><th>VRAM est.</th><th>Status</th><th></th></tr></thead>
+  <tbody id="modelRows"></tbody></table>`;
+function renderModels(){
+  const q = $("#modelSearch").value.toLowerCase();
+  $("#modelRows").innerHTML = state.models.filter(m => !q || m.name.toLowerCase().includes(q)).map(m => `
+    <tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role==='big'?'cy':''}">${esc(m.role)}</span></td>
+    <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.size)} + ~1 GB KV</td>
+    <td>${m.id === state.loaded ? '<span class="chip ok">loaded</span>' : m.progress != null ? `<span class="chip warn">downloading ${Math.round(m.progress)}%</span>` : '<span class="chip">installed</span>'}</td>
+    <td>${m.id === state.loaded ? `<button class="btn sm" data-stop="${m.id}">Stop</button>` : `<button class="btn sm primary" data-load="${m.id}">Load</button>`}</td></tr>`).join("");
+}
+$("#modelSearch").addEventListener("input", renderModels);
+
+/* ----- Fleet ----- */
+$("#view-fleet").innerHTML = `
+  <h2>Fleet &amp; Devices</h2>
+  <p class="lede">Compute pool: devices, health, inflight work and watts. Cloud is off by default; the audit table records every decision.</p>
+  <div class="cards">
+    <div class="card hl"><h3>dGPU</h3><div class="big">ready</div><p>local · CUDA · ${TIERS[state.tier].gpu}</p></div>
+    <div class="card"><h3>iGPU</h3><div class="big">standby</div><p>shared memory · embeddings only</p></div>
+    <div class="card"><h3>NPU</h3><div class="big">optional</div><p>present on High tier · 45+ TOPS</p></div>
+    <div class="card"><h3>LAN peer</h3><div class="big">offline</div><p>add backend via form below</p></div>
+  </div>
+  <h2 style="margin-top:22px">Audit</h2>
+  <table><thead><tr><th>Time</th><th>Decision</th><th>Backend</th><th>Reason</th></tr></thead>
+  <tbody><tr><td class="mono">just now</td><td>kept local</td><td class="mono">dGPU</td><td>model fits · allow_cloud = false</td></tr>
+  <tr><td class="mono">—</td><td>kept local</td><td class="mono">dGPU</td><td>router handled short turn</td></tr></tbody></table>
+  <div class="row" style="margin-top:16px"><button class="btn primary">Add backend</button>
+  <label class="mut" style="font-size:13px"><input type="checkbox" id="cloudTgl"> allow_cloud (off by default)</label></div>`;
+
+/* ----- Routing ----- */
+$("#view-routing").innerHTML = `
+  <h2>Routing</h2>
+  <p class="lede">Mode, big + router model, classifier toggle, forced keywords and a live route test.</p>
+  <div class="card" style="max-width:640px">
+    <div class="row"><span class="mut">Mode</span>
+      <div class="seg" id="routeSeg"><button class="on">Single</button><button>Orchestration</button><button>Policy</button></div></div>
+    <div class="row" style="margin-top:14px"><span class="mut">Big model</span><b>${TIERS[state.tier].big}</b>
+    <span class="mut">Router</span><b>LFM 1.2B</b></div>
+    <div class="row" style="margin-top:14px"><label><input type="checkbox" checked> Classifier</label>
+    <label><input type="checkbox" checked> Forced keywords</label></div>
+    <div class="row" style="margin-top:14px"><input id="routeTest" placeholder="Try a prompt to see where it routes…"
+      style="flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none">
+    <button class="btn primary" id="routeGo">Test route</button></div>
+    <p class="mono" id="routeOut" style="color:var(--ax-accent);min-height:20px"></p>
+  </div>`;
+$("#routeGo").addEventListener("click", () => {
+  const r = routeFor($("#routeTest").value || "hello");
+  $("#routeOut").textContent = `→ ${r.to} · ${r.via} · why: ${r.note}`;
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("#routeSeg button"); if (!b) return;
+  b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+});
+
+/* ----- Tasks ----- */
+$("#view-tasks").innerHTML = `
+  <h2>Tasks &amp; Workers</h2>
+  <p class="lede">Worker list, task submit, lease state and attempts. Batch jobs checkpoint and resume.</p>
+  <table><thead><tr><th>Task</th><th>Worker</th><th>State</th><th>Attempts</th><th>Progress</th></tr></thead>
+  <tbody>
+    <tr><td>Index repo embeddings</td><td class="mono">dGPU</td><td><span class="chip ok">running</span></td><td class="mono">1</td>
+      <td><div class="progress"><i style="width:62%"></i></div></td></tr>
+    <tr><td>Benchmark Q4 vs Q5</td><td class="mono">LAN peer</td><td><span class="chip warn">leased</span></td><td class="mono">1</td>
+      <td><div class="progress"><i style="width:18%"></i></div></td></tr>
+    <tr><td>Rebuild docs site</td><td class="mono">this machine</td><td><span class="chip">queued</span></td><td class="mono">0</td>
+      <td><div class="progress"><i style="width:0%"></i></div></td></tr>
+  </tbody></table>
+  <div class="row" style="margin-top:16px"><button class="btn primary">Submit task</button><button class="btn">Register worker</button></div>`;
+
+/* ----- Profiles ----- */
+$("#view-profiles").innerHTML = `
+  <h2>Profiles &amp; Benchmarks</h2>
+  <p class="lede">Measured per device profile — never guessed from a tier. Run a benchmark, get a fit report for a GGUF.</p>
+  <table><thead><tr><th>Profile</th><th>Tier</th><th>Model</th><th>tok/s</th><th>Watts</th><th>Fit</th></tr></thead>
+  <tbody>
+    <tr><td>desktop-01</td><td>Medium</td><td class="mono">qwen2.5-9b Q5</td><td class="mono">92</td><td class="mono">118</td><td><span class="chip ok">fits</span></td></tr>
+    <tr><td>desktop-01</td><td>Medium</td><td class="mono">qwen2.5-32b Q4</td><td class="mono">41</td><td class="mono">182</td><td><span class="chip warn">tight VRAM</span></td></tr>
+    <tr><td>laptop-01</td><td>Low</td><td class="mono">qwen2.5-3b Q4</td><td class="mono">12</td><td class="mono">9</td><td><span class="chip ok">fits</span></td></tr>
+  </tbody></table>
+  <div class="row" style="margin-top:16px"><button class="btn primary">Run benchmark</button><button class="btn">Fit report for GGUF…</button></div>`;
+
+/* ----- Settings ----- */
+$("#view-settings").innerHTML = `
+  <h2>Settings</h2>
+  <p class="lede">Server, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs.</p>
+  <div class="card" style="max-width:620px">
+    <div class="row" style="justify-content:space-between"><span>Autostart on login</span><input type="checkbox" checked></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Overlay hotkey</span><b class="mono">Alt+Space</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Server</span><b class="mono">127.0.0.1:8080</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Privacy default</span><b>Local only</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Theme</span><b>Aetherin dark</b></div>
+    <div class="row" style="margin-top:16px"><button class="btn">Advanced: INI / TOML editors</button></div>
+  </div>`;
+
+/* ---------- overlay (Alt+Space) ---------- */
+const overlay = $("#overlay");
+function openOverlay(){ overlay.classList.remove("hidden"); $("#ovInput").focus(); syncSurfaces(); }
+function closeOverlay(){ overlay.classList.add("hidden"); }
+function submitOverlay(){
+  const inp = $("#ovInput"), text = inp.value.trim(); if (!text) return;
+  inp.value = "";
+  const lm = loadedModel();
+  $("#ovBody").innerHTML = lm
+    ? `<p style="margin:0 0 8px"><b>You:</b> ${esc(text)}</p><p class="ans" id="ovAns"></p>`
+    : `<p style="margin:0">No model loaded — load one from the tray flyout first (▶ Load), then ask again.</p>`;
+  if (!lm) return;
+  const r = routeFor(text), t = TIERS[state.tier];
+  const tok = Math.round(t.tok[0] + Math.random() * (t.tok[1] - t.tok[0]));
+  const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code : REPLIES.default;
+  setTimeout(() => {
+    const el = $("#ovAns"); if (!el) return;
+    streamInto(el, `${reply}\n\n— ${r.to} · ${r.via} · ${tok} tok/s · local`, null);
+  }, 350);
+}
+$("#ovSend").addEventListener("click", submitOverlay);
+$("#ovInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOverlay(); });
+overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
+document.addEventListener("keydown", e => {
+  if (e.altKey && e.code === "Space"){ e.preventDefault(); overlay.classList.contains("hidden") ? openOverlay() : closeOverlay(); }
+  if (e.key === "Escape"){ if (!overlay.classList.contains("hidden")) closeOverlay(); else $("#flyout").classList.add("hidden"); }
+});
+
+/* ---------- clock / boot ---------- */
+setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
+$("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+renderHome(); renderModels(); renderHub(); syncSurfaces(); switchView("chat");
+</script>
+</body>
+</html>
