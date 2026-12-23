@@ -1,0 +1,70 @@
+# Current state
+
+As of 2026-12-23. This file records what exists **now**, so the plan can be
+improved from a truthful baseline instead of memory.
+
+## What exists
+
+### Repository
+- `merlin-tribukait/aetherin` - this repo. Previously empty (README, LICENSE,
+  .gitignore, "Initial commit"). Now a docs-first project:
+  - `docs/` with the state, plan, UI, design and architecture documents.
+  - `tools/build_docs.py` - Markdown to static HTML using the Aetherin design.
+  - `assets/` - fonts (`archivo`, `darkerGrotesque`, `berkeleyMono`), CSS,
+    `mermaid.min.js` (offline diagram rendering).
+  - `site/` - generated documentation site.
+- License: GNU GPL-3.0 (`LICENSE`).
+
+### Design system
+- `aetherin-hq/design` cloned to `D:\llama\aetherin-design` - the canonical
+  design repository (imported from GitLab `orga-aether-games-priv/design`).
+- It contains `DESIGN-Collection/` (brand assets, tokens, component overviews,
+  the Aetheris web/desktop/mobile/CLI mockups) and `DESIGNs/` (a living
+  design-system portal generator with per-project docs and tokens).
+- The Aetherin docs site uses its tokens: dark surface `#0B0D0E`, orange accent
+  `#FF6901`, `archivo` body / `darkerGrotesque` headings / `berkeleyMono` code,
+  4px spacing grid, no blur, no zebra striping.
+
+### Reference documentation (outside this repo)
+- At `D:\llama\llama-rebuild\docs\`:
+  - `Llama-Windows.md` (the Windows Llama app, 333 files inspected)
+  - `llama.cpp.md` (inference engine, 5,328 files)
+  - `strata.md` (inference engine + app, 10,409 files)
+  - `pocketfleet.md` (heterogeneous scheduler/proxy, 59 files)
+  - `PRODUCT-PLAN.md` (product plan for the unified app)
+  - `diagrams.md`, `README.md`, inventories.
+
+### Local hardware / software baseline
+- Windows 11 machine, 20 logical CPUs, ~32 GB RAM.
+- NVIDIA GeForce RTX 5070, 12 GB VRAM (CUDA 13.5 toolkit installed).
+- Intel iGPU present; **no NPU detected**.
+- llama.cpp CUDA build b13665 available at `C:\Users\HACK\.llama\llamacpp`.
+- Models: Qwopus3.5-9B-Coder Q5_K_M (~6.5 GB), LFM2.5-1.2B router (~0.7 GB).
+
+## Decisions made so far
+
+1. **Wrap, don't rewrite.** Use existing engines (llama.cpp, Strata, OpenVINO)
+   instead of writing kernels.
+2. **Fork the Llama-Windows shell** (C#, WinUI 3, MIT) rather than building a
+   new UI, and add new C# projects for fleet, routing and workers.
+3. **One app owns the backend pool**; the proxy logic from PocketFleet is
+   ported into the app instead of running a Python server.
+4. **Router mode** of `llama-server` (`--models-preset`, `--models-max`,
+   `--models-memory-margin`) is the engine backbone for multi-model serving.
+5. **Trimmed v1.0 scope** (three pillars): app shell + engine detection + HF;
+   fleet/mobile orchestration; Strata-style "bigger than the system allows"
+   via llama.cpp overflow flags and a planner.
+6. **Docs first**: this repo holds the plan and design system until the code
+   milestones start.
+
+## Open questions
+
+- Product name: "PocketLlama" is a working name; the design repo uses
+  "Aetheris" for a product. Which name is canonical?
+- Is Aetherin the umbrella brand and Aetheris the app, or the same thing?
+- Target for v0.1: internal only, or a public GitHub release?
+- GPL-3.0 for this repo combined with MIT components (llama.cpp,
+  Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
+  intended for distribution?
+- Should the phone-worker Python scripts live here or in PocketFleet?
+- Do we ship the docs site publicly (GitHub Pages) or keep it local?

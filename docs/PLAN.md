@@ -1,0 +1,88 @@
+# Plan
+
+Realistic, trimmed plan for the Aetherin app: the Llama-app experience plus
+fleet orchestration and bigger-than-VRAM model support.
+
+```mermaid
+flowchart LR
+    subgraph Pillars
+        A["A. App shell<br/>Llama UI · install · engine detect · HF"]
+        B["B. Fleet + mobile<br/>LAN backends · phone workers · policies"]
+        C["C. Big models<br/>planner · overflow flags · presets"]
+    end
+    A --> V1["v0.1 Shell + engine"]
+    B --> V2["v0.2 Fleet brain"]
+    B --> V4["v0.4 Workers"]
+    C --> V2
+    C --> V5["v0.5 Memory + polish"]
+    V1 --> V2 --> V3["v0.3 Smart routing"] --> V4 --> V5 --> V10["v1.0 Release"]
+```
+
+## Three pillars
+
+| Pillar | What ships | Estimate |
+| --- | --- | --- |
+| **A. App shell** | Llama-Windows UI as the base; detect the best llama.cpp build (CUDA for NVIDIA, Vulkan fallback, SYCL for Intel, CPU last) and validate it with a tiny load; direct Hugging Face downloads into the shared cache | 2-3 weeks |
+| **B. Fleet + mobile** | LAN desktops as OpenAI backends; phones as task workers (register/lease/result), not chat backends; policy routing, privacy classes, audit | 3-4 weeks MVP, 6-8 solid |
+| **C. Big models** | Planner over llama.cpp's own mechanisms (`--fit`, `-ncmoe`, mmap streaming, KV quantization, context presets); Strata used as reference, not copied | 1-2 weeks |
+
+Honest limits:
+
+- **C:** Strata's real edge is a custom C++ memory engine; replicating it is a
+  months-long engine project. The product ships the planner + flags + UI over
+  llama.cpp's existing overflow support.
+- **B:** a phone as a chat backend is slow and flaky; a phone as a worker
+  (hashing, OCR hand-off, classification) is useful and already proven.
+
+## Milestones
+
+| Version | Scope | Estimate |
+| --- | --- | --- |
+| **v0.1 "Shell + engine"** | Fork builds, router mode with two models, chat, basic settings | 1 week |
+| **v0.2 "Fleet brain"** | Backend pool, policies, proxy, audit, fit report, fleet UI | 2-3 weeks |
+| **v0.3 "Smart"** | Orchestration mode, route test, routing badges, privacy | 2 weeks |
+| **v0.4 "Workers"** | Task board, phone workers, batch jobs | 3-4 weeks |
+| **v0.5 "Daily driver"** | Memory management, UI polish, benchmarks, profiles | 2 weeks |
+| **v1.0 "Release"** | Packaging (MSIX), extensibility, docs, release | 2-3 weeks |
+| **Total** | | **~10-14 weeks** part-time |
+
+Critical path: base repo -> builds -> architecture -> engine -> fleet ->
+proxy -> routing -> release. UI work and fleet work can run in parallel.
+
+## v1.0 scope
+
+Includes: tray + overlay + chat; HF catalog and downloads; engine detection;
+router mode with big + small model; smart routing with a badge; fleet pool
+with policies, privacy and audit; fit/overflow planner; LAN peers; phone
+workers and batch jobs; benchmark CLI; MSIX sideload; docs.
+
+Not in v1.0: NPU support (no device to validate), a custom memory engine,
+cloud backends, multi-user LAN serving, a benchmarks UI, Store submission.
+
+## Definition of done
+
+1. Install to first answer under 5 minutes.
+2. Every answer shows provenance (backend, model, local/cloud).
+3. `private` never selects a cloud backend (test-enforced).
+4. Router offloads at least 40% of a realistic chat mix to the small model
+   without regressions on hard prompts.
+5. Crash-free sessions above 99%.
+6. No telemetry and no API key in logs (test-enforced).
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Upstream Llama-Windows moves fast; fork drift | Keep changes in new projects, sync monthly, upstream the routing feature |
+| Porting Python logic to C# drifts | Golden tests comparing Python and C# on the same inputs |
+| 12 GB VRAM with two models | Planner refuses bad loads, LRU unload, q8_0 KV, context presets |
+| No NPU on the dev machine | Keep the backend abstraction; test on OpenVINO CPU/iGPU; document the NPU path |
+| Scope creep | The v1.0 cut list above; everything else goes to the backlog |
+
+## Next steps
+
+1. Confirm the product name and the Aetherin/Aetheris relationship.
+2. Resolve the open questions in `STATE.md`.
+3. Start v0.1: copy Llama-Windows into a working fork, rename, build.
+4. Wire router mode with the two local models and prove it with a chat request.
+5. Port the PocketFleet backend registry into the new C# project with tests.
