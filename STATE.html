@@ -23,8 +23,10 @@
 <div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
+<div class="scrim" id="scrim"></div>
 <div class="main">
   <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
     <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Current state</div>
     <div class="topbar-meta">
       <span class="badge dot">stable docs</span>
@@ -149,6 +151,18 @@ improved from a truthful baseline instead of memory.</p>
       g.style.display = any ? '' : 'none';
     });
   });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
 </script>
 <script src="assets/js/mermaid.min.js"></script>
 <script>
