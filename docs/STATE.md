@@ -16,7 +16,7 @@ improved from a truthful baseline instead of memory.
   - `site/` - generated documentation site (git-ignored).
   - `gh-pages` branch - the generated site is published there and served by
     GitHub Pages.
-- License: GNU GPL-3.0 (`LICENSE`).
+- License: MIT (`LICENSE`).
 
 ### Design system
 - `aetherin-hq/design` (canonical design repository) - cloned locally as a
@@ -80,9 +80,11 @@ improved from a truthful baseline instead of memory.
   "Aetheris" for a product. Which name is canonical?
 - Is Aetherin the umbrella brand and Aetheris the app, or the same thing?
 - Target for v0.1: internal only, or a public GitHub release?
-- GPL-3.0 for this repo combined with MIT components (llama.cpp,
+- ~~GPL-3.0 for this repo combined with MIT components (llama.cpp,
   Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
-  intended for distribution?
+  intended for distribution?~~ Resolved 2026-12-24: repo switched to MIT,
+  matching llama.cpp / Llama-Windows / Strata / PocketFleet — no copyleft
+  entanglement.
 - Should the phone-worker Python scripts live here or in PocketFleet?
 - Which tier is the minimum supported target for v1.0 (see `SYSTEM-TIERS.md`)?
 - Resolved: the docs site is published on GitHub Pages (`gh-pages` branch).

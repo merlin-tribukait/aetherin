@@ -5,7 +5,7 @@
 Aetherin is a **docs-first, local-first LLM desktop app** (target: WinUI 3 / C#
 shell wrapping `llama.cpp` router mode — see `docs/ARCHITECTURE.md` and
 `docs/STATE.md`). This repo currently ships documentation plus a runnable
-**prototype**; the native app is planned, not yet implemented. License: GPL-3.0.
+**prototype**; the native app is planned, not yet implemented. License: MIT.
 
 Two runnable surfaces today:
 

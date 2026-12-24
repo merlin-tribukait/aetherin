@@ -44,4 +44,4 @@ aetherin/
 
 ## License
 
-GPL-3.0 - see `LICENSE`.
+MIT — see `LICENSE`.
