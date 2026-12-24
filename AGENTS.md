@@ -11,12 +11,16 @@ Three runnable surfaces today:
 
 - `app/` — native WinUI 3 app: `Aetherin.csproj` shell + `Aetherin.Common`,
   `Aetherin.Engine` (server lifecycle, `Router`, `CloudCatalog`),
-  `Aetherin.HuggingFace`, `Aetherin.Catalog`. 1,214 tests passing
-  (`dotnet build -p:Platform=x64`). Rebranded: tray icon, data folder
-  `%LOCALAPPDATA%\Aetherin`, titles.
-- `prototype/index.html` — single-file vanilla HTML/CSS/JS prototype of the
-  app: main window, tray flyout, and `Alt+Space` overlay.
-- `prototype/backend/serve.py` — stdlib-only bridge that serves the prototype
+  `Aetherin.HuggingFace`, `Aetherin.Catalog`, `Aetherin.Fleet`,
+  `Aetherin.Routing`, `Aetherin.Profiles`. 1,920 tests passing (656 + 1,214
+  + 26 + 9 + 9, verified 2026-12-24; `dotnet build -p:Platform=x64`).
+  Rebranded: tray icon, data folder `%LOCALAPPDATA%\Aetherin`, titles.
+-   `prototype/index.html` — single-file vanilla HTML/CSS/JS prototype of the
+  app: main window, tray flyout, and `Alt+Space` overlay (simulated in-page;
+  no real OS tray). Tray/desktop-only baseline `d6d02dc` as of 2026-12-24;
+  cloud/PWA/SQLite prototype work was rolled back and lives only in git
+  history (cherry-pick to restore).
+  `prototype/backend/serve.py` — stdlib-only bridge that serves the prototype
   and proxies `/api/*` to a `llama-server` router (same origin, no CORS/API key).
 - `tools/build_docs.py` — Markdown → static site (`site/`, git-ignored).
 
