@@ -112,12 +112,16 @@ with a pinned version. Everything else is documentation.</p>
 </ul>
 <h3 id="2-design-vendored-tokens-assets">2. <code>design</code> → vendored tokens + assets</h3>
 <ul>
-<li>[ ] Copy <code>06_design_tokens/brand_tokens.css</code> and the crest/favicon into
-      <code>assets/</code> (already partly done: icons generated from the crest).</li>
-<li>[ ] Add a sync check: diff <code>assets/css/aetherin.css</code> token block against the
-      vendored <code>brand_tokens.css</code> in CI (or <code>tools/setup_workspace.py</code>).</li>
-<li>[ ] <strong>Done when:</strong> <code>refs/design</code> is only consulted for <em>new</em> design work,
-      never for building. Tokens live in <code>aetherin/assets/</code>.</li>
+<li>[x] Vendored <code>06_design_tokens/brand_tokens.css</code> + <code>brand_tokens.json</code> and
+      the five logo lockups + icon set into <code>assets/design/</code>, pinned to design
+      commit <code>a73ac685db95e13d2d8969951fa1179b1c5fcfc7</code> (see
+      <code>assets/design/README.md</code>). Crest/favicon already byte-identical.</li>
+<li>[x] Sync check: <code>tools/check_design_sync.py</code> verifies the 8 canonical
+      <code>--aetherin-*</code> values against the <code>--ax-*</code> aliases in
+      <code>assets/css/aetherin.css</code> and <code>prototype/index.html</code>; wired into
+      <code>tools/setup_workspace.py</code> (all checks pass).</li>
+<li>[x] <strong>Done:</strong> <code>refs/design</code> is only consulted for <em>new</em> design work, never
+      for building. Tokens live in <code>aetherin/assets/</code>.</li>
 </ul>
 <h3 id="3-llama-windows-fork-or-retire">3. <code>Llama-Windows</code> → fork or retire</h3>
 <ul>
