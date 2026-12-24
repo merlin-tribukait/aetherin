@@ -11,7 +11,9 @@ outside this repo's .omp/skills tree.
 """
 from __future__ import annotations
 
-import argparse, shutil, sys
+import argparse
+import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

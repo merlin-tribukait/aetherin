@@ -13,7 +13,15 @@ over ~/.llama/models) and waits for /health. Ctrl-C stops both.
 """
 from __future__ import annotations
 
-import argparse, http.server, json, os, signal, subprocess, sys, time, threading, urllib.request
+import argparse
+import http.server
+import json
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # repo root

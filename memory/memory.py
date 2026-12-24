@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DB = Path(__file__).resolve().parent / "memory.db"
@@ -57,7 +57,7 @@ def connect() -> sqlite3.Connection:
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def upsert(conn: sqlite3.Connection, kind: str, key: str, content: str, source: str = "") -> None:

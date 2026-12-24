@@ -22,7 +22,10 @@ config file is missing or unparseable (never overwrites a broken file).
 """
 from __future__ import annotations
 
-import argparse, json, os, sys
+import argparse
+import json
+import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
