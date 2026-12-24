@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link active" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link active" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -50,7 +50,7 @@
 <li><a href="#4-security-boundaries">4. Security boundaries</a></li>
 <li><a href="#5-rollout-this-prototype-later">5. Rollout (this prototype → later)</a></li>
 <li><a href="#6-explicitly-not-built">6. Explicitly not built</a></li>
-<li><a href="#7-verification">7. Verification</a></li>
+<li><a href="#7-verification-done-2026-12-24">7. Verification (done 2026-12-24)</a></li>
 </ul>
 </li>
 </ul>
@@ -125,7 +125,7 @@ interchangeable cells of one pool (<code>BackendCfg</code> in
 <tr>
 <td>Worker register/lease/heartbeat</td>
 <td>PocketFleet protocol</td>
-<td>❌ <strong>not implemented anywhere</strong></td>
+<td>✅ <strong>implemented here</strong> (<code>control_plane.py</code> <code>WorkerRegistry</code>, <code>worker.py</code> client; live-smoked)</td>
 </tr>
 </tbody>
 </table>
@@ -245,15 +245,15 @@ weights, keyword lists, and audit shape (golden tests in both).</p>
 <li>Native iOS/Android. Phones stay workers.</li>
 <li>Multi-user LAN serving, account sync, NPU beyond the backend abstraction.</li>
 </ul>
-<h2 id="7-verification">7. Verification</h2>
+<h2 id="7-verification-done-2026-12-24">7. Verification (done 2026-12-24)</h2>
 <ul>
-<li><code>python -m unittest discover -s prototype/backend</code> — policy/pick/planner/
-  router/worker/store tests.</li>
-<li><code>python3 -m py_compile</code> both Python files; <code>node --check</code> on extracted
+<li><code>python -m unittest discover -s prototype/backend</code> — 26 tests pass
+  (policy/pick/planner/router/worker/store).</li>
+<li><code>python3 -m py_compile</code> all Python files; <code>node --check</code> on extracted
   <code>&lt;script&gt;</code>.</li>
 <li>Live smoke: llama-server + bridge, <code>fleet/decide</code> + <code>fleet/chat</code>
-  (real tokens), <code>worker.py</code> lease/complete cycle, console browser smoke
-  in demo and live.</li>
+  (real tokens, audited), <code>worker.py</code> lease/complete cycle, console
+  browser smoke in live mode (Fleet/Tasks/Routing sections).</li>
 </ul>
   </main>
   <footer class="footer">

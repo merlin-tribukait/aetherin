@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link active" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link active" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -53,20 +53,24 @@
 </div>
 </div>
 <h1 id="cross-platform-cloud-and-sync-evaluation">Cross-platform, cloud, and sync — evaluation</h1>
-<p>Status: <strong>evaluation only — no backend built yet.</strong> This document decides
-what makes sense before any implementation. Decisions marked ✅ are
-recommended defaults; open questions need a user call before coding.</p>
+<p>Status: <strong>decisions made (2026-12-24); implementation partial.</strong> The
+local control plane (fleet, routing, workers, SQLite settings/secrets)
+is built and live-smoked — see <code>docs/CONTROL-PLANE.md</code>. Cloud models
+and the PWA shell are still unbuilt; sync is deferred. Decisions marked
+✅ are made; open questions need a user call before coding.</p>
 <h2 id="1-what-the-current-code-actually-is">1. What the current code actually is</h2>
 <ul>
 <li><code>prototype/index.html</code> — one desktop HTML file: main window (nav sidebar),
-  tray flyout, Alt+Space overlay. One <code>@media (max-width:760px)</code> rule hides
-  the nav. No PWA manifest, no service worker, no touch layout.</li>
-<li><code>prototype/backend/serve.py</code> — stdlib Python bridge on <code>:8903</code>, proxies
-  <code>/v1/chat/completions</code> to a local <code>llama-server</code> router (<code>:9931</code>), plus
-  <code>settings</code>/<code>state</code> SQLite, HF downloads, supervisor (<code>tools/service.py</code>).</li>
-<li>Docs target a <strong>WinUI 3 / C#</strong> native app (<code>docs/ARCHITECTURE.md</code>). Phones
-  were planned as <strong>workers only</strong> (<code>docs/PLAN.md</code>, PocketFleet
-  <code>pocketfleet/workers/phone_worker.py</code>).</li>
+  tray flyout, Quick chat overlay (taskbar button), 13-section admin
+  console. No PWA manifest, no service worker, no touch layout yet.</li>
+<li><code>prototype/backend/serve.py</code> — stdlib Python bridge on <code>:8903</code>, now the
+  <strong>control plane</strong> (<code>docs/CONTROL-PLANE.md</code>): proxies <code>/api/*</code> to a local
+  <code>llama-server</code> router (<code>:9931</code>), owns the fleet registry, routing
+  decisions, worker/task board, audit, and SQLite <code>state.db</code> (settings,
+  secrets, audit). HF downloads included; supervisor (<code>tools/service.py</code>).</li>
+<li>Docs target a <strong>WinUI 3 / C#</strong> native app (<code>docs/ARCHITECTURE.md</code>, built
+  in <code>app/</code>). Phones are <strong>workers only</strong> (implemented:
+  <code>prototype/backend/worker.py</code>).</li>
 </ul>
 <h2 id="2-mobile-tablet-what-actually-makes-sense">2. Mobile / tablet: what actually makes sense</h2>
 <table>
@@ -201,11 +205,12 @@ the "big model" role there, same as the Low tier.</p>
 <li><strong>Cloud keys: SQLite <code>secrets</code> table on the bridge</strong> (Settings UI,
    server-side only). Not environment variables.</li>
 </ol>
-<p>Implementation state (2026-12-24): prototype rolled back to the
-tray/desktop-only baseline (<code>d6d02dc</code>). Nothing below is implemented
-yet — (a) bridge cloud proxy + catalog, (b) responsive PWA shell, and
-(c) account sync (deferred) are all future work, in that order. The
-decisions above stand; the code does not yet.</p>
+<p>Implementation state (2026-12-24): the prototype was rolled back to the
+tray/desktop-only baseline (<code>d6d02dc</code>), then the control plane was built
+on top of it (fleet/routing/workers/SQLite — <code>docs/CONTROL-PLANE.md</code>).
+Still unbuilt: (a) bridge cloud proxy + catalog, (b) responsive PWA
+shell, (c) account sync (deferred). Order unchanged. The decisions above
+stand; the local-control-plane part is now code, cloud/PWA are not.</p>
   </main>
   <footer class="footer">
     <span>Aetherin · docs generated 2026-12-24</span>

@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link active" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link active" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -50,7 +50,10 @@
 <h1 id="architecture">Architecture</h1>
 <p>Target architecture for the Aetherin app: a native Windows shell (fork of
 Llama-Windows, WinUI 3 / C#) that owns the model servers and the routing, with
-one OpenAI-compatible endpoint.</p>
+one OpenAI-compatible endpoint. <strong>Implemented first as a local control plane</strong>
+(the Python bridge, <code>docs/CONTROL-PLANE.md</code>): one process owns the pool,
+clients (web console, WinUI shell) are thin, and every backend speaks
+OpenAI HTTP. The public website never manages LAN devices.</p>
 <div class="mermaid">flowchart TB
     subgraph Shell["WinUI 3 shell"]
         Tray["Tray + flyout"]
@@ -121,9 +124,12 @@ one OpenAI-compatible endpoint.</p>
 ├─ tools/                          # build_docs.py, service installer
 └─ assets/                         # fonts, CSS, brand art
 </code></pre>
-<p>Planned, not yet built: <code>Aetherin.Fleet/</code> (backend pool, policies, planner,
-audit), <code>Aetherin.Routing/</code> (decision log on top of <code>Engine.Router</code>),
-<code>Aetherin.Workers/</code>, <code>Aetherin.Profiles/</code>. Build with
+<p>Built (2026-12-24): <code>Aetherin.Fleet/</code> (backend pool, policies, planner,
+audit), <code>Aetherin.Routing/</code> (decision on top of <code>Engine.Router</code>),
+<code>Aetherin.Profiles/</code>. All tested (26 + 9 + 9 tests) but <strong>not yet wired
+into the WinUI shell UI</strong> — the Python control plane
+(<code>prototype/backend/control_plane.py</code>, <code>docs/CONTROL-PLANE.md</code>) is the
+live reference implementation of the same contracts. Build with
 <code>dotnet build app/Aetherin.csproj -p:Platform=x64</code>; tests via
 <code>dotnet test app/Aetherin.Engine.Tests/Aetherin.Engine.Tests.csproj
 -p:Platform=x64</code>.</p>
@@ -155,12 +161,12 @@ audit), <code>Aetherin.Routing/</code> (decision log on top of <code>Engine.Rout
 <tr>
 <td>Backend pool, policies, privacy, audit</td>
 <td>PocketFleet</td>
-<td>Port <code>backends.py</code>, <code>planner.py</code>, <code>server.py</code> logic to C# — <strong>not started</strong></td>
+<td>Ported to C# (<code>Aetherin.Fleet</code>, tested) <strong>and</strong> to the Python control plane (<code>prototype/backend/control_plane.py</code>, live). Shell wiring pending.</td>
 </tr>
 <tr>
 <td>Phone workers, batch</td>
 <td>PocketFleet</td>
-<td>Keep the HTTP protocol; phone script stays Python — <strong>not started</strong></td>
+<td>Protocol implemented in the control plane (<code>/api/workers</code>, <code>/api/tasks</code>); worker client <code>prototype/backend/worker.py</code> (Python, stdlib). Live-smoked.</td>
 </tr>
 <tr>
 <td>Cloud models</td>
@@ -170,12 +176,12 @@ audit), <code>Aetherin.Routing/</code> (decision log on top of <code>Engine.Rout
 <tr>
 <td>Web shell (mobile/tablet)</td>
 <td>Prototype HTML</td>
-<td>Responsive PWA; chat over cloud/LAN, no on-device inference</td>
+<td>Responsive PWA (decided, not built); chat over cloud/LAN, no on-device inference. The prototype itself is already a full web shell (main window + flyout + overlay + console).</td>
 </tr>
 <tr>
 <td>Memory overflow, expert pool</td>
 <td>Strata (reference)</td>
-<td>Use llama.cpp flags via the planner; do not copy the engine</td>
+<td>Use llama.cpp flags via the planner; do not copy the engine. Planner plans (<code>gpu_full</code>, <code>gpu_dual</code>, <code>expert_tier</code>, <code>stream</code>, <code>remote</code>, <code>cloud</code>) exist in both C# and Python.</td>
 </tr>
 <tr>
 <td>Smart routing</td>
@@ -223,6 +229,16 @@ audit), <code>Aetherin.Routing/</code> (decision log on top of <code>Engine.Rout
 <td><code>audit.jsonl</code></td>
 <td>app (optional)</td>
 <td>persisted routing audit</td>
+</tr>
+<tr>
+<td><code>prototype/backend/state.db</code></td>
+<td>bridge</td>
+<td>control-plane state: settings, <code>secrets</code> (server-side only), audit, backend overlay (git-ignored)</td>
+</tr>
+<tr>
+<td><code>prototype/backend/fleet.toml</code></td>
+<td>user</td>
+<td>bridge backends/policies (example: <code>fleet.example.toml</code>)</td>
 </tr>
 </tbody>
 </table>

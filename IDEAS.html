@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas — the whole picture in one place · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-24</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Ideas — the whole picture in one place</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Ideas — the whole picture in one place</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#ideas-the-whole-picture-in-one-place">Ideas — the whole picture in one place</a><ul>
+<li><a href="#what-aetherin-is">What Aetherin is</a></li>
+<li><a href="#the-three-surfaces">The three surfaces</a></li>
+<li><a href="#the-core-idea-one-local-control-plane">The core idea: one local control plane</a></li>
+<li><a href="#ideas-by-pillar">Ideas by pillar</a><ul>
+<li><a href="#a-app-shell-done-enough">A. App shell (done enough)</a></li>
+<li><a href="#b-fleet-orchestration-built-in-two-stacks-one-contract">B. Fleet + orchestration (built in two stacks, one contract)</a></li>
+<li><a href="#c-big-models-planner-not-magic">C. Big models (planner, not magic)</a></li>
+<li><a href="#d-cloud-web-shell-decided-not-built">D. Cloud + web shell (decided, not built)</a></li>
+<li><a href="#e-phones-workers-only">E. Phones (workers only)</a></li>
+</ul>
+</li>
+<li><a href="#decisions-all-2026-12-24-unless-noted">Decisions (all 2026-12-24 unless noted)</a></li>
+<li><a href="#what-is-true-right-now">What is true right now</a></li>
+<li><a href="#whats-next-in-order">What's next (in order)</a></li>
+<li><a href="#what-we-deliberately-will-not-do">What we deliberately will not do</a></li>
+<li><a href="#doc-map">Doc map</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="ideas-the-whole-picture-in-one-place">Ideas — the whole picture in one place</h1>
+<p>Summary of every idea, decision, and current state for Aetherin, as of
+2026-12-24. This is the index; the detail lives in the linked docs. If a
+doc disagrees with this file, this file is the tiebreaker until the doc is
+fixed — and <code>docs/STATE.md</code> is the source of truth for what exists.</p>
+<h2 id="what-aetherin-is">What Aetherin is</h2>
+<p>Local-first LLM app: one simple tool that chats with models on the
+machine you own — GPU, iGPU, NPU, CPU, LAN peers, phones, and (opt-in)
+cloud — through one OpenAI-compatible endpoint, with smart routing
+between a small fast model and a big instruction model. No telemetry, no
+account, no API key in the browser.</p>
+<h2 id="the-three-surfaces">The three surfaces</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>What it is</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prototype</strong> (<code>prototype/index.html</code> + <code>prototype/backend/</code>)</td>
+<td>Web shell: main window, tray flyout, Quick chat overlay, 13-section console. Live against a real llama-server router, or demo mode with no backend.</td>
+<td>✅ Built, live-proven 2026-12-24</td>
+</tr>
+<tr>
+<td><strong>Native app</strong> (<code>app/</code>)</td>
+<td>WinUI 3 / C# fork of Llama-Windows: real OS tray, Alt+Space hotkey, engine, Fleet/Routing/Profiles libraries (1,920 tests).</td>
+<td>✅ Built; libraries not yet wired into the shell UI</td>
+</tr>
+<tr>
+<td><strong>Docs site</strong> (<code>gh-pages</code>)</td>
+<td>Generated from <code>docs/*.md</code>, plus the prototype.</td>
+<td>✅ Published</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-core-idea-one-local-control-plane">The core idea: one local control plane</h2>
+<blockquote>
+<p><strong>One process owns the pool — on the machine. Never the public website.</strong></p>
+</blockquote>
+<p>The bridge (<code>prototype/backend/serve.py</code>) is promoted from dumb proxy to
+the single local decision point. Clients (console, WinUI shell, future
+PWA) are thin: they ask where a prompt goes. Every backend speaks
+OpenAI HTTP, so local llama-server, a LAN peer, a cloud provider, and a
+phone worker are interchangeable cells of one pool. See
+<code>docs/CONTROL-PLANE.md</code>.</p>
+<ul>
+<li><strong>Decisions are ported, not re-invented.</strong> <code>control_plane.py</code> (Python
+  stdlib) ports the tested C# <code>Fleet</code> / <code>Planner</code> / <code>Router</code> contracts:
+  policies (<code>auto</code>, <code>balanced</code>, <code>fast</code>, <code>quality</code>, <code>green</code>, <code>private</code>,
+  <code>spread</code>), utility scoring, fit plans (<code>--fit</code>, <code>-ngl 99</code>, dual-GPU
+  <code>-ts</code>, MoE expert-in-RAM, <code>mmap</code> streaming, remote, cloud), forced
+  keywords → LLM classifier → heuristic, audit ring. 26 unit tests.</li>
+<li><strong>Workers are real now.</strong> Register / heartbeat / lease / complete,
+  first implementation anywhere in the repo (<code>worker.py</code> proves it
+  end-to-end against the bridge).</li>
+<li><strong>Strata is a reference, not a system.</strong> The planner + llama.cpp
+  overflow flags do the job; no Strata binary, no custom memory engine.</li>
+<li><strong>Cloud stays gated.</strong> <code>allow_cloud</code> defaults off; <code>private</code> never
+  selects cloud (test-enforced in both C# and Python). Keys live
+  server-side in SQLite <code>secrets</code>, presence-only over the API.</li>
+</ul>
+<h2 id="ideas-by-pillar">Ideas by pillar</h2>
+<h3 id="a-app-shell-done-enough">A. App shell (done enough)</h3>
+<p>Fork of Llama-Windows (MIT): real tray, overlay, HF catalog, engine
+detection, router mode with big + small model. MSIX builds locally
+(<code>dotnet msbuild</code>, unsigned verified). The prototype simulates the same
+surfaces in-page for instant trying.</p>
+<h3 id="b-fleet-orchestration-built-in-two-stacks-one-contract">B. Fleet + orchestration (built in two stacks, one contract)</h3>
+<p>Backend pool, policies, privacy, audit, fit planner, worker lease board.
+Python control plane is live-wired to the console; C# <code>Fleet</code>/<code>Routing</code>
+are tested but unwired. Next: wire C# into the WinUI shell using the
+same contracts — no new decisions needed.</p>
+<h3 id="c-big-models-planner-not-magic">C. Big models (planner, not magic)</h3>
+<p><code>Planner.candidates()</code> enumerates what can fit: GPU, dual-GPU, MoE
+expert split, mmap streaming, LAN peer, cloud. <code>choose_plan()</code> scores
+under the active policy. The UI shows measured numbers, never marketing
+ones (live smoke: LFM 1.2B at 487 tok/s).</p>
+<h3 id="d-cloud-web-shell-decided-not-built">D. Cloud + web shell (decided, not built)</h3>
+<p>models.dev: 330 providers, 10,776 models, 289 OpenAI-compatible — one
+proxy covers them. Responsive PWA shell for phone/tablet chat. Sync
+deferred; keys in SQLite <code>secrets</code>. Order: cloud proxy → PWA → (sync
+only if reopened). Old code preserved in git history
+(<code>021d11e</code>, <code>da654f8</code>).</p>
+<h3 id="e-phones-workers-only">E. Phones (workers only)</h3>
+<p>A phone is a slow, flaky chat backend and a useful worker (hash, OCR,
+classification). PocketFleet's register/lease/heartbeat protocol is now
+implemented in the bridge; the phone script stays Python.</p>
+<h2 id="decisions-all-2026-12-24-unless-noted">Decisions (all 2026-12-24 unless noted)</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product name: <strong>Aetherin</strong> (Aetheris is the design-repo name only)</td>
+<td><code>docs/STATE.md</code></td>
+</tr>
+<tr>
+<td>License: MIT (matches llama.cpp / Llama-Windows / Strata / PocketFleet)</td>
+<td><code>LICENSE</code></td>
+</tr>
+<tr>
+<td>Wrap, don't rewrite: existing engines, no custom kernels</td>
+<td><code>docs/PLAN.md</code></td>
+</tr>
+<tr>
+<td>Fork Llama-Windows; new C# projects for fleet/routing/workers</td>
+<td><code>docs/PLAN.md</code></td>
+</tr>
+<tr>
+<td>Router mode (<code>--models-max 2</code>, <code>--models-memory-margin</code>) is the backbone</td>
+<td><code>docs/PLAN.md</code></td>
+</tr>
+<tr>
+<td><strong>Control plane is local, never the website</strong></td>
+<td><code>docs/CONTROL-PLANE.md</code></td>
+</tr>
+<tr>
+<td>Mobile surface: responsive PWA; no native iOS/Android</td>
+<td><code>docs/CROSS-PLATFORM.md</code> §6</td>
+</tr>
+<tr>
+<td>Account sync: deferred; local-only until reopened</td>
+<td><code>docs/CROSS-PLATFORM.md</code> §6</td>
+</tr>
+<tr>
+<td>Cloud keys: SQLite <code>secrets</code> on the bridge, server-side only</td>
+<td><code>docs/CROSS-PLATFORM.md</code> §6</td>
+</tr>
+<tr>
+<td>Overlay is button-only (no Alt+Space in the browser); native app keeps the hotkey</td>
+<td><code>docs/PROTOTYPE.md</code></td>
+</tr>
+<tr>
+<td>Roles (admin/operator/viewer) are a local demo gate, not authentication</td>
+<td><code>docs/PROTOTYPE.md</code></td>
+</tr>
+<tr>
+<td>No PWA/cloud/SQLite in the prototype baseline (rolled back, history preserved) — now superseded for SQLite by the control plane</td>
+<td><code>docs/STATE.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-true-right-now">What is true right now</h2>
+<ul>
+<li>Live path proven: llama-server router <code>:9931</code> + bridge <code>:8903</code>,
+  real SSE chat, timings, fleet decide/chat, worker lease/complete.</li>
+<li>Console: 13 sections; Fleet/Tasks/Routing read live control-plane
+  data when the bridge is up, static demo rows otherwise.</li>
+<li>1,920 C# tests + 26 Python control-plane tests. No test suite for the
+  JS (browser smoke only — demo + live).</li>
+<li>Native shell UI does not yet call Fleet/Routing/Profiles; those are
+  libraries with tests, awaiting wiring.</li>
+<li><code>gh-pages</code> publishes docs + prototype; <code>aetherin.org</code> portal still
+  shows the old CANCELED product (open task: relink).</li>
+</ul>
+<h2 id="whats-next-in-order">What's next (in order)</h2>
+<ol>
+<li><strong>Harden the daily driver</strong> — one supervised command
+   (<code>tools/service.py</code>), graceful load-failure handling.</li>
+<li><strong>Wire C# Fleet/Routing into the WinUI shell</strong> (contracts already
+   exist in both stacks).</li>
+<li><strong>Cloud</strong> — models.dev catalog + <code>/api/fleet</code> cloud backends behind
+   <code>allow_cloud</code>, keys via <code>POST /api/keys</code>.</li>
+<li><strong>PWA shell</strong> — responsive, bottom nav, offline shell.</li>
+<li><strong>Sync</strong> — only if reopened (account service on the Linux server).</li>
+</ol>
+<h2 id="what-we-deliberately-will-not-do">What we deliberately will not do</h2>
+<ul>
+<li>Website/cloud-hosted control plane (exposes LAN endpoints + keys;
+  per-token latency).</li>
+<li>A Strata engine (months-long; planner + flags suffice).</li>
+<li>Native iOS/Android apps (phones are workers).</li>
+<li>A custom memory engine, multi-user LAN serving, Store submission
+  (v1.0 cut list).</li>
+<li>Telemetry or API keys in logs (test-enforced).</li>
+</ul>
+<h2 id="doc-map">Doc map</h2>
+<table>
+<thead>
+<tr>
+<th>Doc</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/IDEAS.md</code></td>
+<td><strong>This file</strong> — the whole idea set, current truth</td>
+</tr>
+<tr>
+<td><code>docs/STATE.md</code></td>
+<td>What exists now, decision log, open questions</td>
+</tr>
+<tr>
+<td><code>docs/PLAN.md</code></td>
+<td>Milestones, scope, definition of done</td>
+</tr>
+<tr>
+<td><code>docs/CONTROL-PLANE.md</code></td>
+<td>The local decision point: design + prototype</td>
+</tr>
+<tr>
+<td><code>docs/ARCHITECTURE.md</code></td>
+<td>Target native-app structure, request flow</td>
+</tr>
+<tr>
+<td><code>docs/PROTOTYPE.md</code></td>
+<td>What the prototype shows, demo vs live</td>
+</tr>
+<tr>
+<td><code>docs/CROSS-PLATFORM.md</code></td>
+<td>PWA / cloud / sync evaluation + decisions</td>
+</tr>
+<tr>
+<td><code>docs/SYSTEM-TIERS.md</code></td>
+<td>Low / Medium / High hardware classes</td>
+</tr>
+<tr>
+<td><code>docs/UI.md</code></td>
+<td>Screens, surfaces, interaction rules</td>
+</tr>
+<tr>
+<td><code>docs/DESIGN.md</code></td>
+<td>Tokens, typography, brand</td>
+</tr>
+<tr>
+<td><code>docs/PLAN.md</code></td>
+<td>(see above)</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-24</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

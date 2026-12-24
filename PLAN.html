@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -43,7 +43,7 @@
 <li><a href="#v10-scope">v1.0 scope</a></li>
 <li><a href="#definition-of-done">Definition of done</a></li>
 <li><a href="#risks">Risks</a></li>
-<li><a href="#next-steps">Next steps</a></li>
+<li><a href="#next-steps-updated-2026-12-24">Next steps (updated 2026-12-24)</a></li>
 <li><a href="#v01-build-notes-2026-12-24">v0.1 build notes (2026-12-24)</a></li>
 </ul>
 </li>
@@ -53,6 +53,13 @@
 <h1 id="plan">Plan</h1>
 <p>Realistic, trimmed plan for the Aetherin app: the Llama-app experience plus
 fleet orchestration and bigger-than-VRAM model support.</p>
+<p><strong>Status (2026-12-24):</strong> v0.1 and the fleet brain are further along than
+the milestone table below suggests. The native <code>app/</code> builds (1,920 tests),
+the prototype runs live against a real llama-server router, and the
+control plane (<code>docs/CONTROL-PLANE.md</code>) — fleet pool, policies, planner,
+routing, worker protocol, audit — is built and live-smoked in Python
+(<code>prototype/backend/control_plane.py</code>, 26 tests). What remains is wiring
+the tested C# Fleet/Routing into the WinUI shell, cloud, and the PWA.</p>
 <div class="mermaid">flowchart LR
     subgraph Pillars
         A["A. App shell<br/>Llama UI · install · engine detect · HF"]
@@ -216,13 +223,19 @@ benchmarks UI, Store submission.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="next-steps">Next steps</h2>
+<h2 id="next-steps-updated-2026-12-24">Next steps (updated 2026-12-24)</h2>
 <ol>
-<li>Confirm the product name and the Aetherin/Aetheris relationship.</li>
-<li>Resolve the open questions in <code>STATE.md</code>.</li>
-<li>Start v0.1: copy Llama-Windows into a working fork, rename, build.</li>
-<li>Wire router mode with the two local models and prove it with a chat request.</li>
-<li>Port the PocketFleet backend registry into the new C# project with tests.</li>
+<li>~~Confirm the product name and the Aetherin/Aetheris relationship.~~ Done:
+   Aetherin (see <code>docs/IDEAS.md</code>).</li>
+<li>~~Start v0.1: fork, rename, build.~~ Done: <code>app/</code> builds, 1,920 tests.</li>
+<li>~~Wire router mode and prove it with a chat request.~~ Done: live-proven
+   2026-12-24 (llama-server <code>:9931</code> + bridge <code>:8903</code>, real SSE, timings).</li>
+<li>~~Port the PocketFleet backend registry with tests.~~ Done in C#
+   (<code>Aetherin.Fleet</code>, <code>Aetherin.Routing</code>) and Python control plane.</li>
+<li><strong>Wire C# Fleet/Routing into the WinUI shell</strong> — contracts exist in
+   both stacks; the shell UI is the missing half.</li>
+<li><strong>Cloud</strong> (models.dev) behind <code>allow_cloud</code>; <strong>PWA</strong> shell.</li>
+<li>Harden the daily driver: one supervised command, graceful failures.</li>
 </ol>
 <h2 id="v01-build-notes-2026-12-24">v0.1 build notes (2026-12-24)</h2>
 <ul>
