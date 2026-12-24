@@ -1,0 +1,1 @@
+{"mcpServers":{"filesystem":{"type":"stdio","command":"npx.cmd","args":["-y","@modelcontextprotocol/server-filesystem","D:/llama/aetherin"]},"sqlite":{"type":"stdio","command":"uvx","args":["--from","mcp-server-sqlite","mcp-server-sqlite","--db-path","D:/llama/aetherin/memory/memory.db"]}}}
