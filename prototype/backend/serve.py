@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse, http.server, json, os, signal, subprocess, sys, time, threading, urllib.request
 from pathlib import Path
-from huggingface_hub import hf_hub_download
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # repo root
 PROTO = ROOT / "prototype"
@@ -40,6 +39,12 @@ MODELS_DIR = Path.home() / ".llama" / "models"
 
 def _run_hf_download(repo_id: str, filename: str, download_id: str):
     """Run huggingface_hub download in a thread; update DOWNLOADS status."""
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError:
+        with DOWNLOAD_LOCK:
+            DOWNLOADS[download_id] = {"status": "error", "progress": 0, "path": "", "error": "huggingface_hub not installed (pip install huggingface_hub)"}
+        return
     target_dir = MODELS_DIR / repo_id.replace("/", "_")
     target_dir.mkdir(parents=True, exist_ok=True)
     with DOWNLOAD_LOCK:

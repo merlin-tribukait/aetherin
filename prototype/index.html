@@ -373,6 +373,11 @@ function prettifyModelId(id){
 }
 async function loadModel(id){
   const m = modelById(id); if (!m) return;
+  if (!state.live){ // demo: animate, then mark loaded (no server)
+    m.progress = 0; syncSurfaces();
+    for (let v = 0; v <= 100; v += 20){ m.progress = v; syncSurfaces(); await new Promise(r => setTimeout(r, 120)); }
+    m.progress = null; state.loaded = id; syncSurfaces(); renderModels(); return;
+  }
   m.progress = 0; syncSurfaces();
   try {
     await api("models/load", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 120000);
@@ -383,13 +388,17 @@ async function loadModel(id){
     }
     state.loaded = modelById(id)?.serverStatus === "loaded" ? id : state.loaded;
   } catch (e) { /* keep previous state; syncSurfaces reflects it */ }
-  m.progress = null; syncSurfaces();
+  m.progress = null; syncSurfaces(); renderModels();
 }
 async function unloadModel(id){
+  if (!state.live){ // demo: just clear local state
+    if (state.loaded === id) state.loaded = null;
+    syncSurfaces(); renderModels(); return;
+  }
   try { await api("models/unload", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 30000); }
   catch (e) { /* server may already have unloaded it (400) */ }
   if (state.loaded === id) state.loaded = null;
-  await refreshModels(); syncSurfaces();
+  await refreshModels(); syncSurfaces(); renderModels();
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
