@@ -122,37 +122,36 @@ LANDING_BODY = """
     stays out of the way.
   </p>
   <div class="cta-row">
-    <a class="btn btn-primary" href="PLAN.html">Read the plan →</a>
-    <a class="btn" href="STATE.html">Current state</a>
-    <a class="btn" href="ARCHITECTURE.html">Architecture</a>
+    <a class="btn btn-primary" href="DESIGN.html">Design system →</a>
+    <a class="btn" href="UI.html">UI screens</a>
+    <a class="btn" href="SYSTEM-TIERS.html">System tiers</a>
     <a class="btn" href="#docs">Browse docs</a>
   </div>
 </section>
 
-<div class="section-title">What is being built</div>
+<div class="section-title">The design</div>
 <div class="card-grid">
   <div class="feature-card">
     <div class="feature-icon">01</div>
-    <h3>App shell</h3>
-    <p>The Llama-app experience: tray flyout, Alt+Space overlay, model catalog,
-       one-click Hugging Face downloads, automatic detection of the best
-       llama.cpp build (CUDA, Vulkan, SYCL, CPU).</p>
-    <div class="meta">2-3 weeks · v0.1</div>
+    <h3>Design system</h3>
+    <p>One accent (cyan signal), one void, three fonts. Tokens, components,
+       layout and states for every surface — main window, flyout, overlay,
+       console, settings.</p>
+    <div class="meta">DESIGN.md · tokens · components</div>
   </div>
   <div class="feature-card">
     <div class="feature-icon">02</div>
-    <h3>Fleet + mobile</h3>
-    <p>One OpenAI-compatible endpoint over GPU, iGPU, NPU, CPU, LAN peers,
-       phones and cloud. Policy routing, privacy classes, provenance and an
-       audit trail; phones join as task workers.</p>
-    <div class="meta">3-4 weeks MVP · v0.2-v0.4</div>
+    <h3>UI screens</h3>
+    <p>Home, Chat, Models, Fleet, Routing, Tasks, Profiles, Settings —
+       each specified: purpose, structure, provenance, empty and error states.</p>
+    <div class="meta">UI.md · screen by screen</div>
   </div>
   <div class="feature-card">
     <div class="feature-icon">03</div>
-    <h3>Bigger models</h3>
-    <p>A planner that picks context, KV cache and overflow strategy so 9B+
-       models fit on 12 GB, with an honest fit verdict before anything loads.</p>
-    <div class="meta">1-2 weeks · v0.2-v0.5</div>
+    <h3>System tiers</h3>
+    <p>Low, Medium, High: what each hardware class runs, what the UI
+       shows, and why measured numbers replace marketing ones.</p>
+    <div class="meta">SYSTEM-TIERS.md · Low / Medium / High</div>
   </div>
 </div>
 
