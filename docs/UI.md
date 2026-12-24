@@ -1,6 +1,6 @@
 # UI structure
 
-One app, three surfaces: the tray flyout, the Alt+Space overlay, and the main
+One app, three surfaces: the tray flyout, the Quick chat overlay (taskbar button), and the main
 window. Everything is reachable from the main window; the flyout and overlay
 are shortcuts.
 
@@ -8,7 +8,7 @@ are shortcuts.
 flowchart TB
     Tray["Tray icon"]
     Flyout["Tray flyout (compact)"]
-    Overlay["Alt+Space overlay (quick chat)"]
+    Overlay["Quick chat overlay (taskbar button)"]
     Main["Main window"]
     Tray --> Flyout
     Tray --> Overlay
@@ -52,7 +52,7 @@ flowchart TB
 | **Routing** | Smart routing | Mode (Single / Orchestration / Policy), big + router model, classifier toggle, max chars, forced keywords, router prompt, live route test, decision log |
 | **Tasks & Workers** | Distributed work | Worker list and registration, task submit/list, lease state and attempts, batch jobs with checkpoint resume |
 | **Profiles & Benchmarks** | Evidence | Device profiles (tok/s, watts, fit verdict), fit report for a GGUF, run benchmark, history |
-| **Settings** | Everything else | Server host/port/token, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs, advanced INI/TOML editors |
+| **Settings** | Everything else | Server host/port/token, autostart, theme, paths, storage, privacy defaults, updates, logs, advanced INI/TOML editors |
 
 ## Tray flyout
 
@@ -62,14 +62,14 @@ flowchart TB
 │ big · 9B-class Q5 · 92 tok/s        │
 │ router · LFM 1.2B · 8 W             │
 │ ──────────────────────────────────── │
-│ [ Open chat ]    [ Alt+Space quick ] │
+│ [ Open chat ]    [ Quick chat ]      │
 │ [ Start all ]    [ Stop all ]        │
 │ ──────────────────────────────────── │
 │ Recently used models…               │
 └──────────────────────────────────────┘
 ```
 
-## Overlay (Alt+Space)
+## Overlay (Quick chat button)
 
 Borderless spotlight chat with a model badge and streaming answer. Hides
 instead of closing and remembers the last conversation.

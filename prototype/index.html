@@ -46,6 +46,8 @@ input,select,textarea{font:inherit;color:inherit}
 .tb-launch:hover{background:var(--ax-surface-2)} .tb-launch.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent)}
 .tb-launch img{width:20px;height:20px}.tb-launch span{font:700 13px var(--font-heading);letter-spacing:.06em;text-transform:uppercase}
 .tb-tray{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--ax-text-2);font-size:12.5px}
+.tb-quick{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--radius-md);border:1px solid var(--ax-border);background:var(--ax-surface-1);color:var(--ax-text-1);font:600 12.5px var(--font-sans);cursor:pointer}
+.tb-quick:hover{border-color:var(--ax-accent);color:var(--ax-accent)}
 .tray-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--radius-md);border:1px solid transparent}
 .tray-btn:hover{background:var(--ax-surface-2)} .tray-btn.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent)}
 .tray-btn img{width:18px;height:18px} .tray-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--ax-success);box-shadow:0 0 6px var(--ax-success)}
@@ -201,7 +203,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .state-dot{width:8px;height:8px;border-radius:50%;background:var(--ax-success);display:inline-block}
 .state-dot.amber{background:var(--ax-warning)}
 
-/* ---------- overlay (Alt+Space) ---------- */
+/* ---------- overlay (Quick chat button) ---------- */
 #overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:70;background:rgba(4,6,7,.55);backdrop-filter:blur(3px)}
 #overlay.hidden{display:none}
 .ov-card{width:min(720px,92vw);background:var(--ax-bg-subtle);border:1px solid var(--ax-border-strong);border-radius:var(--radius-xl);box-shadow:0 24px 64px rgba(0,0,0,.7);overflow:hidden}
@@ -222,7 +224,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 </head>
 <body>
 <div class="stage">
-  <div class="hint"><kbd>Alt</kbd>+<kbd>Space</kbd> overlay &nbsp;·&nbsp; <kbd>Esc</kbd> dismiss &nbsp;·&nbsp; tray icon → flyout &nbsp;·&nbsp; prototype — demo mode without the bridge</div>
+  <div class="hint">Taskbar: AETHERIN → main window &nbsp;·&nbsp; Quick chat → overlay &nbsp;·&nbsp; tray icon → flyout &nbsp;·&nbsp; Esc dismiss &nbsp;·&nbsp; prototype — demo mode without the bridge</div>
 
   <!-- ================= MAIN WINDOW ================= -->
   <section class="win" id="mainWin" aria-label="Aetherin main window">
@@ -283,7 +285,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
     <div class="fly-actions">
       <button class="btn primary" id="flyStartAll">Start all</button>
       <button class="btn" id="flyStopAll">Stop all</button>
-      <button class="btn" id="flyQuick">Quick chat (Alt+Space)</button>
+      <button class="btn" id="flyQuick">Quick chat</button>
     </div>
     <div class="fly-scroll">
       <div class="fly-sec">Models</div>
@@ -324,6 +326,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
   <button class="tb-launch on" id="launchBtn"><img src="../assets/brand/aetherin-crest.svg" alt=""><span>Aetherin</span></button>
   <div class="tb-tray">
     <span class="mono" style="font-size:12px">▲ 2 services</span>
+    <button class="tb-quick" id="quickBtn" title="Quick chat — spotlight overlay">⌨ Quick chat</button>
     <button class="tray-btn on" id="trayBtn" title="Aetherin tray"><img src="../assets/brand/aetherin-crest.svg" alt=""><span class="dot" id="trayDot"></span><span id="trayState">Local</span></button>
     <span id="clock">--:--</span>
   </div>
@@ -698,6 +701,7 @@ $("#launchBtn").addEventListener("click", () => { $("#mainWin").classList.remove
 $("#trayBtn").addEventListener("click", () => {
   $("#flyout").classList.toggle("hidden"); $("#trayBtn").classList.toggle("on");
 });
+$("#quickBtn").addEventListener("click", openOverlay);
 $("#flyStartAll").addEventListener("click", async () => {
   for (const role of ["big", "router"]){
     const m = state.models.find(x => x.role === role && x.serverStatus !== "loaded" && x.serverStatus !== "loading");
@@ -1186,7 +1190,7 @@ $("#view-settings").innerHTML = `
   <p class="lede">Server, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs. Persisted locally (<code>localStorage</code>).</p>
   <div class="card" style="max-width:620px">
     <div class="row" style="justify-content:space-between"><span>Autostart on login</span><input type="checkbox" id="setAutostart" ${state.settings.autostart ? "checked" : ""}></div>
-    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Overlay hotkey</span><b class="mono">Alt+Space</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Quick chat</span><b>Taskbar button</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Server</span><b class="mono">127.0.0.1:8903 → llama 9931</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Privacy default</span><b>Local only</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Theme</span><b>Aetherin dark</b></div>
@@ -1202,7 +1206,7 @@ $("#setTemp").addEventListener("change", e => { const v = Math.min(2, Math.max(0
 $("#setMaxHistory").addEventListener("change", e => { const v = Math.min(200, Math.max(4, parseInt(e.target.value, 10) || 40)); state.settings.maxHistory = v; saveSettings(); $("#settingsSaved").textContent = "saved"; });
 $("#iniEditorsBtn").addEventListener("click", () => alert("INI/TOML editors are not wired in the prototype yet — config files (settings.json, fleet.toml, models.user.ini) are planned in docs/ARCHITECTURE.md."));
 
-/* ---------- overlay (Alt+Space) ---------- */
+/* ---------- overlay (Quick chat button) ---------- */
 const overlay = $("#overlay");
 function openOverlay(){ overlay.classList.remove("hidden"); $("#ovInput").focus(); syncSurfaces(); }
 function closeOverlay(){ overlay.classList.add("hidden"); }
@@ -1232,7 +1236,6 @@ $("#ovSend").addEventListener("click", submitOverlay);
 $("#ovInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOverlay(); });
 overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
 document.addEventListener("keydown", e => {
-  if (e.altKey && e.code === "Space"){ e.preventDefault(); overlay.classList.contains("hidden") ? openOverlay() : closeOverlay(); }
   if (e.key === "Escape"){ if (!overlay.classList.contains("hidden")) closeOverlay(); else $("#flyout").classList.add("hidden"); }
 });
 

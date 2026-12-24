@@ -52,7 +52,7 @@ Three surfaces, modelled on the llama.app app (WinUI, `Llama-Windows`):
 |---|---|---|
 | Main window | Taskbar Aetherin button | Nav: Home, Chat, Models, Fleet & Devices, Routing, Tasks & Workers, Profiles & Benchmarks, Settings |
 | Tray flyout | Tray icon (bottom-right) | Brand header → installed models → "Browse more" → catalog families → Hub search → version footer |
-| Overlay | `Alt+Space` | Spotlight chat; hides on `Esc` instead of closing |
+| Overlay | Taskbar **Quick chat** button (or flyout → Quick chat) | Spotlight chat; hides on `Esc` instead of closing |
 
 One in-memory state object drives all three: loading, stopping, downloading
 and tier switching in one surface are reflected in the others immediately.
