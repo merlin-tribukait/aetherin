@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link active" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link active" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -70,7 +70,12 @@ one OpenAI-compatible endpoint.</p>
         Router["llama-server router mode<br/>--models-preset · --models-max · margin"]
         Ext["Strata / OpenVINO / other<br/>OpenAI-compatible servers"]
     end
-    Remote["LAN peers · cloud APIs"]
+    Remote["LAN peers · cloud APIs (models.dev)"]
+    subgraph Web["Web shell (PWA, responsive)"]
+        WebChat["Chat · Models · Settings"]
+    end
+    Web --> Remote
+    Web --> Router
     Pages --> Fleet
     Pages --> Routing
     Pages --> Catalog
@@ -156,6 +161,16 @@ one OpenAI-compatible endpoint.</p>
 <td>Phone workers, batch</td>
 <td>PocketFleet</td>
 <td>Keep the HTTP protocol; phone script stays Python</td>
+</tr>
+<tr>
+<td>Cloud models</td>
+<td>models.dev</td>
+<td>OpenAI-compatible proxy in the bridge; keys in SQLite <code>secrets</code> (server-side only)</td>
+</tr>
+<tr>
+<td>Web shell (mobile/tablet)</td>
+<td>Prototype HTML</td>
+<td>Responsive PWA; chat over cloud/LAN, no on-device inference</td>
 </tr>
 <tr>
 <td>Memory overflow, expert pool</td>

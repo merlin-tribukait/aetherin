@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link active" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -90,6 +90,11 @@ fleet orchestration and bigger-than-VRAM model support.</p>
 <td>Planner over llama.cpp's own mechanisms (<code>--fit</code>, <code>-ncmoe</code>, mmap streaming, KV quantization, context presets); Strata used as reference, not copied</td>
 <td>1-2 weeks</td>
 </tr>
+<tr>
+<td><strong>D. Cloud + web shell</strong></td>
+<td>models.dev catalog (330 providers, OpenAI-compatible proxy in the bridge), <code>allow_cloud</code> enforcement, responsive PWA shell for phone/tablet chat</td>
+<td>2-3 weeks</td>
+</tr>
 </tbody>
 </table>
 <p>Honest limits:</p>
@@ -141,14 +146,22 @@ fleet orchestration and bigger-than-VRAM model support.</p>
 <td>2-3 weeks</td>
 </tr>
 <tr>
+<td><strong>v1.1 "Cross-platform"</strong></td>
+<td>Cloud models (models.dev), responsive web shell, account sync service</td>
+<td>3-4 weeks</td>
+</tr>
+<tr>
 <td><strong>Total</strong></td>
 <td></td>
-<td><strong>~10-14 weeks</strong> part-time</td>
+<td><strong>~13-18 weeks</strong> part-time</td>
 </tr>
 </tbody>
 </table>
 <p>Critical path: base repo -&gt; builds -&gt; architecture -&gt; engine -&gt; fleet -&gt;
-proxy -&gt; routing -&gt; release. UI work and fleet work can run in parallel.</p>
+proxy -&gt; routing -&gt; release. UI work and fleet work can run in parallel.
+Cross-platform/cloud (v1.1) depends on the bridge proxy only, so it can
+start in parallel with the native shell. See <code>docs/CROSS-PLATFORM.md</code> for
+the evaluation and open decisions.</p>
 <h2 id="v10-scope">v1.0 scope</h2>
 <p>Includes: tray + overlay + chat; HF catalog and downloads; engine detection;
 router mode with big + small model; smart routing with a badge; fleet pool
