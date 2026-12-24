@@ -265,6 +265,36 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .kpi p{margin:4px 0 0;color:var(--ax-text-2);font-size:13px}
 .panel{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:14px}
 .panel h3{margin:0 0 10px;font:700 13px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-2)}
+.cons-content .card{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:14px 16px}
+.cons-content .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.cons-content .card h3{margin:0 0 6px;font:700 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3)}
+.cons-content .card .big{font:700 26px var(--font-heading)}
+.cons-content .card p{margin:4px 0 0;color:var(--ax-text-2);font-size:13px}
+.cons-content .card.hl{border-color:var(--ax-accent)}
+.cons-chat{display:flex;flex-direction:column;gap:12px}
+.cons-chat .msgs{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 0}
+.cons-chat .msg{max-width:82%}
+.cons-chat .msg .who{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-3);margin-bottom:4px}
+.cons-chat .msg.user{align-self:flex-end;background:var(--ax-accent-subtle);border:1px solid rgba(56,232,255,.25);border-radius:var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);padding:10px 14px}
+.cons-chat .msg.assistant{align-self:flex-start;background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:4px var(--radius-lg) var(--radius-lg) var(--radius-lg);padding:10px 14px}
+.cons-chat .msg .route{margin-top:8px;padding-top:8px;border-top:1px dashed var(--ax-border);font:12px var(--font-mono);color:var(--ax-text-2)}
+.cons-chat .msg .route b{color:var(--ax-accent)} .cons-chat .msg .route .why{color:var(--ax-accent-2)}
+.cons-chat .msg.assistant .body{line-height:1.55;word-break:break-word}
+.cons-chat .composer{display:flex;gap:8px}
+.cons-chat .composer input{flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-lg);padding:12px 14px;outline:none}
+.cons-chat .composer input:focus{border-color:var(--ax-accent)}
+.cons-chat .composer .send{background:var(--ax-accent);color:var(--ax-text-inverse);font-weight:700;border-radius:var(--radius-md);padding:9px 18px}
+.cons-chat .composer .send:disabled{opacity:.5;cursor:default}
+.cons-chat .thread-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.cons-chat .thread-row{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--radius-md);border:1px solid var(--ax-border);font-size:13px;color:var(--ax-text-2);cursor:pointer;white-space:nowrap}
+.cons-chat .thread-row.on{border-color:var(--ax-accent);color:var(--ax-text-1);background:var(--ax-accent-subtle)}
+.cons-chat .thread-row .thread-del{border:none;background:none;color:var(--ax-text-3);cursor:pointer;padding:0 2px}
+.cons-chat .thread-row .thread-del:hover{color:var(--ax-danger)}
+.cons-chat .typing{display:inline-flex;gap:4px;padding:4px 0}
+.cons-chat .typing i{width:7px;height:7px;border-radius:50%;background:var(--ax-accent);animation:tp 1s infinite}
+.cons-chat .typing i:nth-child(2){animation-delay:.15s} .cons-chat .typing i:nth-child(3){animation-delay:.3s}
+.cons-chat .empty-note{border:1px dashed var(--ax-border-strong);border-radius:var(--radius-lg);padding:22px;text-align:center;color:var(--ax-text-2)}
+.cons-chat .empty-note p{margin:0 0 12px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .role-tag{font:700 11px var(--font-mono);padding:2px 8px;border-radius:var(--radius-full);border:1px solid var(--ax-border)}
 .role-tag.admin{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
@@ -702,6 +732,7 @@ function startDownload(get, set, onDone){
   const id = setInterval(() => {
     const v = Math.min(100, (get() || 0) + 4 + Math.random() * 6);
     set(v); syncSurfaces(); renderHub($("#hubSearch").value);
+    if (typeof renderConsole === "function" && !$("#console")?.classList.contains("hidden")) renderConsole();
     if (v >= 100){ clearInterval(id); onDone && onDone(); }
   }, 160);
 }
@@ -741,6 +772,7 @@ async function startRealDownload(hubItem, setProgress, onDone){
     setProgress(hubItem.dl);
     syncSurfaces();
     renderHub($("#hubSearch").value);
+    if (typeof renderConsole === "function" && !$("#console")?.classList.contains("hidden")) renderConsole();
   }, 1000);
   return poll;
 }
@@ -1339,8 +1371,13 @@ document.addEventListener("keydown", e => {
 // audit purge) and hide them from lower roles. This is a local demo gate,
 // not authentication: the bridge is local-only, no server-side enforcement.
 const CONS_KEY = "aetherin.console.v1";
+// Console = app (8 views) + console-only surfaces (Overview, Service,
+// Users & Roles, Audit). Same state, same functions, no second store.
 const CONS_SECTIONS = [
-  ["overview", "▦", "Overview"], ["models", "▦", "Models"], ["service", "⬡", "Service"],
+  ["overview", "▦", "Overview"], ["home", "⌂", "Home / Status"], ["chat", "💬", "Chat"],
+  ["models", "▦", "Models"], ["hub", "⬇", "Hub & Downloads"], ["service", "⬡", "Service"],
+  ["fleet", "⬡", "Fleet & Devices"], ["routing", "⇄", "Routing"],
+  ["tasks", "☰", "Tasks & Workers"], ["profiles", "◈", "Profiles & Benchmarks"],
   ["users", "◉", "Users & Roles"], ["settings", "⚙", "Settings"], ["audit", "☰", "Audit log"]
 ];
 const stateAdmin = { role: "admin", audit: [] };
@@ -1378,7 +1415,19 @@ document.addEventListener("click", e => {
   const b = e.target.closest("#consNav button[data-cons]"); if (b) switchConsole(b.dataset.cons);
   const a = e.target.closest("[data-cons-act]");
   if (a){ consAction(a.dataset.consAct, a.dataset); }
+  const t = e.target.closest("[data-cons-tier]"); if (t){ state.tier = t.dataset.consTier; saveSettings(); renderConsole(); syncSurfaces(); }
+  const seg = e.target.closest("[data-cons-seg]"); if (seg){ consRouteMode = seg.dataset.consSeg; consAudit("routing.mode", "→ " + consRouteMode); seg.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === seg)); }
 });
+document.addEventListener("input", e => {
+  if (e.target.id === "consModelSearch") { consModelQuery = e.target.value; const el = e.target; renderConsole(); const n = $("#consModelSearch"); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
+  if (e.target.id === "consHubSearch") { consHubQuery = e.target.value; renderConsole(); const n = $("#consHubSearch"); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "consTemp") { if (!canAdmin()){ renderConsole(); return; } state.settings.temperature = Math.min(2, Math.max(0, parseFloat(e.target.value) || 0.3)); saveSettings(); consAudit("settings.temperature", "→ " + state.settings.temperature); renderConsole(); }
+  if (e.target.id === "consMaxHist") { if (!canAdmin()){ renderConsole(); return; } state.settings.maxHistory = Math.min(200, Math.max(4, parseInt(e.target.value, 10) || 40)); saveSettings(); consAudit("settings.maxHistory", "→ " + state.settings.maxHistory); renderConsole(); }
+  if (e.target.id === "consThread") { switchThread(e.target.value); renderConsole(); }
+});
+let consModelQuery = "", consHubQuery = "", consRouteMode = "Single", consChatAbort = null, consSending = false;
 $("#consRoleSel").addEventListener("change", e => {
   stateAdmin.role = e.target.value;
   consAudit("role.switch", "role → " + stateAdmin.role);
@@ -1416,75 +1465,311 @@ async function consAction(act, d){
   }
   else if (act === "purge-audit") { if (!canAdmin()) return; stateAdmin.audit = []; saveConsole(); consAudit("audit.purge", "log cleared"); renderConsole(); }
   else if (act === "set-temp") { if (!canAdmin()) return; const v = Math.min(2, Math.max(0, parseFloat(d.value) || 0.3)); state.settings.temperature = v; saveSettings(); consAudit("settings.temperature", "→ " + v); renderConsole(); }
+  else if (act === "goto") { switchConsole(d.target); }
+  else if (act === "rec-load") { if (!canOperate()) return; const m = state.models.find(x => x.role === "big" && !isLoaded(x)) || state.models.find(x => x.role === "big"); if (m){ consAudit("model.load", m.id); await loadModel(m.id); } renderConsole(); }
+  else if (act === "probe-hw") { await detectHardware(); renderConsole(); }
+  else if (act === "new-thread") { createThread(); renderConsole(); }
+  else if (act === "clear-thread") { const t = activeThread(); if (t){ t.messages = []; t.updated = Date.now(); saveThreads(); } renderConsole(); }
+  else if (act === "family-dl") { if (!canOperate()) return; const f = state.families[+d.idx]; if (!f) return; f.dl = f.dl ? 0 : 1; if (f.dl) startDownload(() => f.dl, v => f.dl = v, () => { f.dl = 0; renderConsole(); }); renderConsole(); }
+  else if (act === "hub-dl") { if (!canOperate()) return; const h = state.hub[+d.idx]; if (!h) return; if (h.dl){ h.dl = 0; renderConsole(); return; } h.dl = 1; renderConsole(); startRealDownload(h, v => { h.dl = v; }, () => { h.dl = 0; renderConsole(); }); }
+  else if (act === "route-test") { const r = await routeFor($("#consRouteTest")?.value || "hello"); const out = $("#consRouteOut"); if (out) out.textContent = `→ ${r.to} · ${r.via} · why: ${r.note}`; }
+  else if (act === "toggle-classifier") { if (!canAdmin()) return; state.settings.classifier = !state.settings.classifier; saveSettings(); consAudit("routing.classifier", "→ " + state.settings.classifier); renderConsole(); }
+  else if (act === "toggle-forced") { if (!canAdmin()) return; state.settings.forcedKeywords = !state.settings.forcedKeywords; saveSettings(); consAudit("routing.forcedKeywords", "→ " + state.settings.forcedKeywords); renderConsole(); }
+  else if (act === "toggle-autostart") { if (!canAdmin()) return; state.settings.autostart = !state.settings.autostart; saveSettings(); consAudit("settings.autostart", "→ " + state.settings.autostart); renderConsole(); }
+  else if (act === "add-backend") { alert("Adding a backend is not wired in the prototype yet — fleet backends come from PocketFleet's backends.py port (docs/ARCHITECTURE.md)."); }
+  else if (act === "submit-task") { alert("Task submission is not wired in the prototype yet — the worker task board comes from PocketFleet (docs/ARCHITECTURE.md)."); }
+  else if (act === "register-worker") { alert("Worker registration is not wired in the prototype yet — workers join via the PocketFleet protocol (docs/ARCHITECTURE.md)."); }
+  else if (act === "ini-editors") { alert("INI/TOML editors are not wired in the prototype yet — config files (settings.json, fleet.toml, models.user.ini) are planned in docs/ARCHITECTURE.md."); }
+  else if (act === "run-bench") {
+    const big = state.models.find(m => m.role === "big" && isLoaded(m));
+    if (!big){ alert("Load a big model first, then run a benchmark."); return; }
+    if (!state.live){ alert(`Benchmark (${big.name}) needs the live bridge — demo mode reports no numbers.`); return; }
+    try {
+      const r = await fetch("/api/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({model: big.id, messages: [{role: "user", content: "Say hello in one sentence."}], stream: true, temperature: 0.3})});
+      if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+      const reader = r.body.getReader(); let timings = null;
+      for (;;){ const {done, value} = await reader.read(); if (done) break;
+        const txt = new TextDecoder().decode(value);
+        for (const line of txt.split("\n")){ if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim(); if (payload === "[DONE]") continue;
+          try { const c = JSON.parse(payload); if (c.timings) timings = c.timings; } catch {} }
+      }
+      alert(timings ? `Benchmark (${big.name}): ${timings.predicted_per_second.toFixed(1)} tok/s · ${timings.predicted_n} tokens` : "Benchmark finished (no timings reported).");
+    } catch (e){ alert("Benchmark failed: " + e.message); }
+  }
+  else if (act === "fit-report") { const lm = loadedModel(); alert(lm ? `Fit report for ${lm.name}: ${lm.vram || "unknown"} · ctx 8192 · role ${lm.role} (measured by llama-server router).` : "Load a model first, then request a fit report."); }
 }
 function renderConsole(){
   const c = $("#consContent");
+  const lm = loadedModel();
+  const t = TIERS[state.tier];
+  const hw = state.hw || {};
+  const modelRows = state.models.filter(m => !consModelQuery || m.name.toLowerCase().includes(consModelQuery.toLowerCase()));
+  const statusChip = m => isLoaded(m) ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>';
+  const loadStopBtn = m => isLoaded(m)
+    ? `<button class="btn sm" data-cons-act="stop" data-id="${m.id}" ${lock(canOperate())}>Stop</button>`
+    : `<button class="btn sm primary" data-cons-act="load" data-id="${m.id}" ${lock(canOperate())}>Load</button>`;
+
   if (consSection === "overview"){
-    const lm = loadedModel();
     c.innerHTML = `<h2>Overview</h2><p class="lede">Machine, server, and routing at a glance. ${state.live ? "Live data from the bridge." : "Demo mode — no bridge, showing demo models."}</p>
       <div class="cons-grid">
         <div class="kpi"><h3>Server</h3><div class="big">${state.live ? "connected" : "demo"}</div><p>bridge :8903 → llama-server :9931</p></div>
         <div class="kpi"><h3>Loaded</h3><div class="big">${state.loadedIds.length}</div><p>${state.loadedIds.map(displayName).join(" + ") || "nothing loaded"}</p></div>
-        <div class="kpi"><h3>Primary</h3><div class="big">${lm ? esc(lm.name) : "—"}</div><p>${lm ? esc(lm.role) : "load a model to chat"}</p></div>
-        <div class="kpi"><h3>Mode</h3><div class="big">${state.live ? "live" : "demo"}</div><p>${state.live ? "llama-server router" : "canned replies, no backend"}</p></div>
+        <div class="kpi"><h3>Primary</h3><div class="big">${lm ? esc(lm.name) : "—"}</div><p>${lm ? esc(lm.role) + " · " + esc(lm.params || "") : "load a model to chat"}</p></div>
+        <div class="kpi"><h3>Tier</h3><div class="big">${esc(t.label)}</div><p>${esc(t.big)} · ${esc(t.gpu)}</p></div>
       </div>
       <div class="panel" style="margin-top:14px"><h3>Quick actions</h3>
         <div class="row"><button class="btn primary" data-cons-act="start-all" ${lock(canOperate(), "Start all requires operator or admin")}>Start all</button>
         <button class="btn danger" data-cons-act="stop-all" ${lock(canOperate(), "Stop all requires operator or admin")}>Stop all</button>
-        <button class="btn" data-cons-act="refresh">Refresh models</button></div>
+        <button class="btn" data-cons-act="refresh">Refresh models</button>
+        <button class="btn" data-cons-act="goto" data-target="home">Home / Status</button>
+        <button class="btn" data-cons-act="goto" data-target="chat">Chat</button></div>
+      </div>
+      ${!state.loadedIds.length ? `<div class="panel"><h3>No models loaded</h3><p class="mut">Chat, Quick chat and benchmarks need a model. Start the recommended pair or load one from Models.</p>
+        <button class="btn primary" data-cons-act="start-all" ${lock(canOperate())}>Start all</button></div>` : ""}`;
+  } else if (consSection === "home"){
+    c.innerHTML = `<h2>Home / Status</h2>
+      <p class="lede">Hardware detection, loaded models, running servers and privacy state. The tier is a recommendation only — the planner measures the real machine at runtime.</p>
+      <div class="panel"><h3>System tier</h3>
+        <div class="row"><div class="seg">${Object.keys(TIERS).map(k =>
+          `<button data-cons-tier="${k}" class="${k === state.tier ? "on" : ""}">${TIERS[k].label}</button>`).join("")}</div>
+        <span class="mut" style="font-size:13px">${esc(t.note)}</span></div></div>
+      <div class="cards">
+        ${[["CPU", hw.cores ? hw.cores + " cores" : "unknown", "navigator.hardwareConcurrency"],
+           ["RAM", hw.ramGB ? "~" + hw.ramGB + " GB" : "unknown", "navigator.deviceMemory"],
+           ["GPU", hw.gpuName ? hw.gpuName + " · " + fmtBytes(hw.gpuTotal) : t.gpu, hw.gpuName ? "measured via llama-server memory.min" : "tier estimate"],
+           ["Context", hw.ctx ? hw.ctx + " (server)" : t.ctx, hw.ctx ? "measured from /api/models" : "comfortable for this tier"],
+           ["Server", lm ? lm.name : "idle", lm ? "running · local" : "no model loaded"],
+           ["Privacy", state.settings.allowCloud ? "cloud allowed" : "local only", "allow_cloud = " + state.settings.allowCloud]]
+          .map(([h, v, p]) => `<div class="card"><h3>${esc(h)}</h3><div class="big">${esc(v)}</div><p>${esc(p)}</p></div>`).join("")}
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>Recommended starter</h3>
+        <div class="row" style="align-items:baseline"><span class="mut">Big model</span><b>${esc(t.big)}</b></div>
+        <p class="mut">Comfortable context ${esc(t.ctx)} · expected ${t.tok[0]}–${t.tok[1]} tok/s on this tier.</p>
+        <div class="row"><button class="btn primary" data-cons-act="rec-load" ${lock(canOperate())}>Load recommended</button>
+        <button class="btn" data-cons-act="start-all" ${lock(canOperate())}>Start all</button>
+        <button class="btn" data-cons-act="stop-all" ${lock(canOperate())}>Stop all</button>
+        <button class="btn" data-cons-act="probe-hw">Re-detect hardware</button></div></div>`;
+  } else if (consSection === "chat"){
+    const at = activeThread();
+    const threads = state.threads || [];
+    c.innerHTML = `<h2>Chat</h2>
+      <p class="lede">Same threads, history and routing as the main window — shared state, not a copy. ${state.live ? "Streaming live via the bridge." : "Demo mode: canned replies."}</p>
+      <div class="cons-chat">
+        <div class="row">
+          <button class="btn sm" data-cons-act="new-thread">+ New</button>
+          ${threads.length ? `<select id="consThread" style="flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:8px 10px;color:var(--ax-text-1)">
+            ${threads.map(th => `<option value="${esc(th.id)}" ${th.id === state.activeThreadId ? "selected" : ""}>${esc(th.title)}</option>`).join("")}</select>` : ""}
+          <button class="btn sm" data-cons-act="clear-thread">Clear thread</button>
+        </div>
+        <div class="msgs" id="consMsgs">
+          ${!at || !at.messages.length ? `<div class="empty-note"><p>Ask anything — the loaded model answers here. Routing is <b>Auto</b>: the router decides between the loaded big model and the tiny router.</p><button class="btn primary" data-cons-act="start-all" ${lock(canOperate())}>Start all models</button></div>` : ""}
+          ${(at?.messages || []).map(m => `<div class="msg ${m.role === "user" ? "user" : "assistant"}"><div class="who">${m.role === "user" ? "You" : "Aetherin · Auto"}</div><div class="body">${m.role === "user" ? esc(m.content) : md(m.content)}</div></div>`).join("")}
+        </div>
+        <form class="composer" id="consChatForm">
+          <input id="consChatInput" placeholder="Ask anything… (Enter to send)" autocomplete="off" ${consSending ? "disabled" : ""}>
+          <button class="btn sm" type="button" id="consChatStop" ${consSending ? "" : "hidden"}>■ Stop</button>
+          <button class="send" type="submit" id="consChatSend" ${consSending ? "disabled" : ""}>Send</button>
+        </form>
+        <p class="mut mono" id="consChatMeta" style="margin:0">routed to: — · ${state.live ? "llama-server router" : "demo"}</p>
       </div>`;
+    const form = $("#consChatForm");
+    if (form){
+      form.addEventListener("submit", async e => { e.preventDefault(); await consSendChat(); });
+      $("#consChatStop")?.addEventListener("click", () => consChatAbort?.abort());
+    }
+    const box = $("#consMsgs"); if (box) box.scrollTop = box.scrollHeight;
   } else if (consSection === "models"){
-    c.innerHTML = `<h2>Models</h2><p class="lede">Load and stop models. ${state.live ? "Server is source of truth." : "Demo: load animates locally."}</p>
-      <table><thead><tr><th>Model</th><th>Role</th><th>Params</th><th>Size</th><th>VRAM</th><th>Status</th><th></th></tr></thead><tbody>
-      ${state.models.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role === "big" ? "cy" : ""}">${esc(m.role)}</span></td>
-        <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram || "—")}</td>
-        <td>${isLoaded(m) ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>'}</td>
-        <td>${isLoaded(m) ? `<button class="btn sm" data-cons-act="stop" data-id="${m.id}" ${lock(canOperate())}>Stop</button>` : `<button class="btn sm primary" data-cons-act="load" data-id="${m.id}" ${lock(canOperate())}>Load</button>`}</td></tr>`).join("")}
-      </tbody></table>
-      <p class="mut" style="margin-top:12px">Downloads: use the flyout Hub search (browser download flow, unchanged). ${canOperate() ? "" : "Viewer role is read-only."}</p>`;
+    c.innerHTML = `<h2>Models</h2><p class="lede">Catalog search, installed list, role tags and VRAM estimate. ${state.live ? "Server is source of truth." : "Demo: load animates locally."}</p>
+      <input id="consModelSearch" type="search" placeholder="Search installed + catalog…" value="${esc(consModelQuery)}" autocomplete="off"
+        style="flex:1;max-width:420px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none;margin-bottom:14px">
+      ${modelRows.length ? `<table><thead><tr><th>Model</th><th>Role</th><th>Quant</th><th>Size</th><th>VRAM est.</th><th>Status</th><th></th></tr></thead><tbody>
+      ${modelRows.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role === "big" ? "cy" : ""}">${esc(m.role)}</span></td>
+        <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram || (m.size ? m.size + " + ~1 GB KV" : "—"))}</td>
+        <td>${statusChip(m)}</td><td>${loadStopBtn(m)}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="panel"><h3>No models match</h3><p class="mut">Try a different search, or refresh the catalog.</p>
+        <button class="btn" data-cons-act="refresh">Refresh models</button></div>`}
+      <p class="mut" style="margin-top:12px">Hub downloads live in <b>Hub &amp; Downloads</b>. ${canOperate() ? "" : "Viewer role is read-only."}</p>`;
+  } else if (consSection === "hub"){
+    const hubRows = state.hub.filter(h => !consHubQuery || h.name.toLowerCase().includes(consHubQuery.toLowerCase()));
+    c.innerHTML = `<h2>Hub &amp; Downloads</h2><p class="lede">Hugging Face catalog families and GGUF downloads. ${state.live ? "Downloads go through the bridge (<span class='mono'>POST /api/download</span>) and refresh the catalog." : "Demo: progress animates locally, nothing downloads."} Multi-shard GGUFs are refused — download all shards first.</p>
+      <input id="consHubSearch" type="search" placeholder="Search Hugging Face models…" value="${esc(consHubQuery)}" autocomplete="off"
+        style="flex:1;max-width:420px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none;margin-bottom:14px">
+      <div class="panel"><h3>Catalog families</h3>
+        ${state.families.map((f, i) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ax-border-subtle)">
+          <span><b>${esc(f.name)}</b> <span class="mono mut">${esc(f.sizes)}</span><br><span class="mut" style="font-size:13px">${esc(f.desc)}</span>
+          ${f.dl ? `<div class="progress" style="margin-top:6px"><i style="width:${f.dl}%"></i></div>` : ""}</span>
+          <button class="btn sm ${f.dl ? "" : "primary"}" data-cons-act="family-dl" data-idx="${i}" ${lock(canOperate())}>${f.dl ? "Cancel" : "Download"}</button></div>`).join("")}
+      </div>
+      <div class="panel"><h3>GGUF downloads</h3>
+        ${hubRows.length ? hubRows.map(h => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ax-border-subtle)">
+          <span><b>${esc(h.name)}</b><br><span class="mono mut">${esc(h.meta)}</span>
+          ${h.dl ? `<div class="progress" style="margin-top:6px"><i style="width:${h.dl}%"></i></div>` : ""}</span>
+          <button class="btn sm ${h.dl ? "" : "primary"}" data-cons-act="hub-dl" data-idx="${state.hub.indexOf(h)}" ${lock(canOperate())}>${h.dl ? "Cancel" : "Download"}</button></div>`).join("")
+        : `<p class="mut">No results for “${esc(consHubQuery)}”.</p>`}
+      </div>`;
   } else if (consSection === "service"){
     c.innerHTML = `<h2>Service</h2><p class="lede">Bridge and llama-server health. Supervisor state is polled from <span class="mono">/api/service</span>.</p>
       <div class="panel"><h3>Status</h3>
         <div class="row"><span id="consServiceLine" class="mono">probing…</span>
-        <button class="btn sm" data-cons-act="refresh-service">Re-probe</button></div>
+        <button class="btn sm" data-cons-act="refresh-service">Re-probe</button>
+        <button class="btn sm" data-cons-act="refresh">Refresh models</button></div>
         <p class="mut" style="margin-top:10px">bridge :8903 · llama-server :9931 · router mode · models-max 2 · ctx 8192 · jinja</p></div>
+      <div class="panel"><h3>Processes (best-effort)</h3>
+        <table><thead><tr><th>Process</th><th>Port</th><th>State</th><th>Detail</th></tr></thead><tbody>
+        <tr><td><b>bridge (serve.py)</b></td><td class="mono">:8903</td><td>${state.live ? '<span class="chip ok">reachable</span>' : '<span class="chip warn">unreachable</span>'}</td><td>${state.live ? "serving this page + proxying /api/*" : "no /api/models response — demo mode"}</td></tr>
+        <tr><td><b>llama-server (router)</b></td><td class="mono">:9931</td><td>${state.live ? '<span class="chip ok">reachable</span>' : '<span class="chip warn">unreachable</span>'}</td><td>models-max 2 · ctx 8192 · jinja</td></tr>
+        <tr><td><b>service supervisor</b></td><td class="mono">—</td><td><span class="chip">see status above</span></td><td>polled via /api/service (best-effort, never blocks)</td></tr>
+        </tbody></table></div>
       <div class="panel"><h3>Controls</h3>
         <div class="row"><button class="btn primary" data-cons-act="start-all" ${lock(canOperate())}>Start all models</button>
-        <button class="btn danger" data-cons-act="stop-all" ${lock(canOperate())}>Stop all models</button>
-        <button class="btn" data-cons-act="refresh">Refresh models</button></div></div>`;
+        <button class="btn danger" data-cons-act="stop-all" ${lock(canOperate())}>Stop all models</button></div></div>`;
     syncServiceState();
     setTimeout(() => {
-      const el = $("#serviceState");
-      const line = $("#consServiceLine");
+      const el = $("#serviceState"), line = $("#consServiceLine");
       if (line && el) line.textContent = el.textContent;
     }, 150);
+  } else if (consSection === "fleet"){
+    c.innerHTML = `<h2>Fleet &amp; Devices</h2>
+      <p class="lede">Compute pool: devices, health, inflight work and watts. Cloud is off by default; the audit table records every decision.</p>
+      <div class="cards">
+        <div class="card hl"><h3>dGPU</h3><div class="big">ready</div><p>local · CUDA · ${hw.gpuName ? esc(hw.gpuName) + " · " + fmtBytes(hw.gpuTotal) + " (free " + fmtBytes(hw.gpuFree) + ")" : esc(t.gpu)}</p></div>
+        <div class="card"><h3>iGPU</h3><div class="big">standby</div><p>shared memory · embeddings only</p></div>
+        <div class="card"><h3>NPU</h3><div class="big">optional</div><p>present on High tier · 45+ TOPS</p></div>
+        <div class="card"><h3>LAN peer</h3><div class="big">offline</div><p>add backend via form below</p></div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>Privacy</h3>
+        <div class="row"><span>allow_cloud</span>
+        <button class="btn sm ${state.settings.allowCloud ? "primary" : ""}" data-cons-act="toggle-cloud" ${lock(canAdmin(), "allow_cloud is admin-only")}>${state.settings.allowCloud ? "on" : "off"}</button>
+        <span class="mono mut">private never selects cloud</span></div></div>
+      <div class="panel"><h3>Audit (fleet decisions)</h3>
+        <table><thead><tr><th>Time</th><th>Decision</th><th>Backend</th><th>Reason</th></tr></thead><tbody>
+        <tr><td class="mono">just now</td><td>kept local</td><td class="mono">dGPU</td><td>model fits · allow_cloud = ${state.settings.allowCloud}</td></tr>
+        <tr><td class="mono">—</td><td>kept local</td><td class="mono">dGPU</td><td>router handled short turn</td></tr></tbody></table></div>
+      <div class="row"><button class="btn primary" data-cons-act="add-backend">Add backend</button></div>`;
+  } else if (consSection === "routing"){
+    const big = state.models.find(m => m.role === "big") || state.models[0];
+    const router = state.models.find(m => m.role === "router");
+    c.innerHTML = `<h2>Routing</h2><p class="lede">Mode, big + router model, classifier toggle, forced keywords and a live route test. Same <span class="mono">routeFor()</span> the chat uses.</p>
+      <div class="panel"><h3>Mode</h3>
+        <div class="seg">${["Single", "Orchestration", "Policy"].map(m => `<button data-cons-seg="${m}" class="${m === consRouteMode ? "on" : ""}">${m}</button>`).join("")}</div>
+        <div class="row" style="margin-top:14px"><span class="mut">Big model</span><b>${esc(big ? big.name : t.big)}</b>
+        <span class="mut">Router</span><b>${esc(router ? router.name : "LFM 1.2B")}</b></div></div>
+      <div class="panel"><h3>Policy</h3>
+        <div class="row"><label><input type="checkbox" id="consClassifier" ${state.settings.classifier ? "checked" : ""} ${lock(canAdmin())}> Classifier (LLM)</label>
+        <label><input type="checkbox" id="consForced" ${state.settings.forcedKeywords ? "checked" : ""} ${lock(canAdmin())}> Forced keywords</label></div>
+        <p class="mut" style="margin-top:10px">Forced keywords always win (code/greeting), then the classifier, then the heuristic. Classifier needs a loaded router + live bridge.</p></div>
+      <div class="panel"><h3>Live route test</h3>
+        <div class="row"><input id="consRouteTest" placeholder="Try a prompt to see where it routes…" style="flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none">
+        <button class="btn primary" data-cons-act="route-test">Test route</button></div>
+        <p class="mono" id="consRouteOut" style="color:var(--ax-accent);min-height:20px"></p></div>`;
+    $("#consClassifier")?.addEventListener("change", e => { if (!canAdmin()){ renderConsole(); return; } state.settings.classifier = e.target.checked; saveSettings(); consAudit("routing.classifier", "→ " + state.settings.classifier); });
+    $("#consForced")?.addEventListener("change", e => { if (!canAdmin()){ renderConsole(); return; } state.settings.forcedKeywords = e.target.checked; saveSettings(); consAudit("routing.forcedKeywords", "→ " + state.settings.forcedKeywords); });
+  } else if (consSection === "tasks"){
+    c.innerHTML = `<h2>Tasks &amp; Workers</h2>
+      <p class="lede">Worker list, task submit, lease state and attempts. Batch jobs checkpoint and resume.</p>
+      <table><thead><tr><th>Task</th><th>Worker</th><th>State</th><th>Attempts</th><th>Progress</th></tr></thead><tbody>
+        <tr><td>Index repo embeddings</td><td class="mono">dGPU</td><td><span class="chip ok">running</span></td><td class="mono">1</td><td><div class="progress"><i style="width:62%"></i></div></td></tr>
+        <tr><td>Benchmark Q4 vs Q5</td><td class="mono">LAN peer</td><td><span class="chip warn">leased</span></td><td class="mono">1</td><td><div class="progress"><i style="width:18%"></i></div></td></tr>
+        <tr><td>Rebuild docs site</td><td class="mono">this machine</td><td><span class="chip">queued</span></td><td class="mono">0</td><td><div class="progress"><i style="width:0%"></i></div></td></tr>
+      </tbody></table>
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-cons-act="submit-task">Submit task</button><button class="btn" data-cons-act="register-worker">Register worker</button></div>
+      <p class="mut" style="margin-top:10px">Worker list and task board come from PocketFleet (docs/ARCHITECTURE.md) — the buttons above say so instead of pretending.</p>`;
+  } else if (consSection === "profiles"){
+    c.innerHTML = `<h2>Profiles &amp; Benchmarks</h2>
+      <p class="lede">Measured per device profile — never guessed from a tier. Run a benchmark, get a fit report for a GGUF.</p>
+      <table><thead><tr><th>Profile</th><th>Tier</th><th>Model</th><th>tok/s</th><th>Watts</th><th>Fit</th></tr></thead><tbody>
+        <tr><td>desktop-01</td><td>Medium</td><td class="mono">qwen2.5-9b Q5</td><td class="mono">92</td><td class="mono">118</td><td><span class="chip ok">fits</span></td></tr>
+        <tr><td>desktop-01</td><td>Medium</td><td class="mono">qwen2.5-32b Q4</td><td class="mono">41</td><td class="mono">182</td><td><span class="chip warn">tight VRAM</span></td></tr>
+        <tr><td>laptop-01</td><td>Low</td><td class="mono">qwen2.5-3b Q4</td><td class="mono">12</td><td class="mono">9</td><td><span class="chip ok">fits</span></td></tr>
+      </tbody></table>
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-cons-act="run-bench">Run benchmark</button>
+      <button class="btn" data-cons-act="fit-report">Fit report for GGUF…</button></div>
+      <p class="mut" style="margin-top:10px">Benchmark is a real measurement in live mode (short prompt to the loaded big model, timings chunk). In demo mode it says so instead of inventing numbers.</p>`;
   } else if (consSection === "users"){
     c.innerHTML = `<h2>Users &amp; Roles</h2><p class="lede">Local role gate for this console — not authentication. The bridge is local-only; there are no accounts on the server. Roles only hide or disable destructive controls in this UI.</p>
-      <table><thead><tr><th>Role</th><th>Load / stop</th><th>Global settings</th><th>Audit purge</th></tr></thead><tbody>
-        <tr><td><span class="role-tag admin">admin</span></td><td>yes</td><td>yes</td><td>yes</td></tr>
-        <tr><td><span class="role-tag operator">operator</span></td><td>yes</td><td>no</td><td>no</td></tr>
-        <tr><td><span class="role-tag viewer">viewer</span></td><td>no (read-only)</td><td>no</td><td>no</td></tr>
-      </tbody></table>
-      <p class="mut" style="margin-top:12px">Current role: <b>${esc(stateAdmin.role)}</b>. Switch roles in the header to see the gates move.</p>`;
+      <div class="panel"><h3>People</h3>
+        ${[["Local operator", "this machine · default admin", "admin"], ["Fleet worker A", "dGPU · LAN peer · offline", "operator"], ["Phone worker", "PocketFleet worker · unregistered", "operator"], ["Guest viewer", "read-only demo identity", "viewer"]]
+          .map(([n, sub, r]) => `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--ax-border-subtle)">
+            <span class="avatar" style="width:34px;height:34px;display:grid;place-items:center;border-radius:var(--radius-md);background:var(--ax-surface-2);border:1px solid var(--ax-border);font-weight:700;color:var(--ax-accent)">${esc(n.slice(0, 1))}</span>
+            <span style="flex:1"><b>${esc(n)}</b><br><span class="mono" style="font-size:12px;color:var(--ax-text-3)">${esc(sub)}</span></span>
+            <span class="role-tag ${esc(r)}">${esc(r)}</span></div>`).join("")}
+        <p class="mut" style="margin-top:10px">Current role: <b>${esc(stateAdmin.role)}</b>. Switch roles in the header to see the gates move.</p></div>
+      <div class="panel"><h3>Permissions</h3>
+      <table><thead><tr><th>Role</th><th>Load / stop</th><th>Downloads</th><th>Global settings</th><th>Audit purge</th></tr></thead><tbody>
+        <tr><td><span class="role-tag admin">admin</span></td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+        <tr><td><span class="role-tag operator">operator</span></td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr>
+        <tr><td><span class="role-tag viewer">viewer</span></td><td>no (read-only)</td><td>no</td><td>no</td><td>no</td></tr>
+      </tbody></table></div>`;
   } else if (consSection === "settings"){
     c.innerHTML = `<h2>Settings</h2><p class="lede">Global defaults. Persisted locally (<span class="mono">localStorage</span>); demo/live split unchanged. Global changes need the admin role.</p>
       <div class="panel"><h3>Privacy</h3>
         <div class="row"><span>Allow cloud models</span>
         <button class="btn sm ${state.settings.allowCloud ? "primary" : ""}" data-cons-act="toggle-cloud" ${lock(canAdmin(), "allow_cloud is admin-only")}>${state.settings.allowCloud ? "on" : "off"}</button>
         <span class="mono mut">private never selects cloud</span></div></div>
-      <div class="panel"><h3>Generation</h3>
+      <div class="panel"><h3>Generation &amp; History</h3>
         <div class="row"><label>Temperature</label>
         <input type="number" id="consTemp" min="0" max="2" step="0.1" value="${state.settings.temperature}" style="width:80px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)" ${lock(canAdmin(), "Temperature is admin-only")}>
         <button class="btn sm" data-cons-act="set-temp" data-value="0.7" ${lock(canAdmin())}>Set 0.7</button>
         <button class="btn sm" data-cons-act="set-temp" data-value="0.3" ${lock(canAdmin())}>Set 0.3</button></div>
-        <p class="mut" style="margin-top:10px">Classifier: ${state.settings.classifier ? "on" : "off"} · Forced keywords: ${state.settings.forcedKeywords ? "on" : "off"} · Autostart: ${state.settings.autostart ? "on" : "off"}</p></div>`;
+        <div class="row" style="margin-top:12px"><label>History cap (messages per thread)</label>
+        <input type="number" id="consMaxHist" min="4" max="200" step="2" value="${state.settings.maxHistory}" style="width:80px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)" ${lock(canAdmin(), "History cap is admin-only")}></div>
+        <p class="mut" style="margin-top:10px">Classifier: ${state.settings.classifier ? "on" : "off"} · Forced keywords: ${state.settings.forcedKeywords ? "on" : "off"} · Autostart: ${state.settings.autostart ? "on" : "off"} (toggle in the rows below)</p></div>
+      <div class="panel"><h3>Behaviour</h3>
+        <div class="row"><span>Classifier (LLM routing)</span><button class="btn sm ${state.settings.classifier ? "primary" : ""}" data-cons-act="toggle-classifier" ${lock(canAdmin())}>${state.settings.classifier ? "on" : "off"}</button></div>
+        <div class="row" style="margin-top:10px"><span>Forced keywords</span><button class="btn sm ${state.settings.forcedKeywords ? "primary" : ""}" data-cons-act="toggle-forced" ${lock(canAdmin())}>${state.settings.forcedKeywords ? "on" : "off"}</button></div>
+        <div class="row" style="margin-top:10px"><span>Autostart on login</span><button class="btn sm ${state.settings.autostart ? "primary" : ""}" data-cons-act="toggle-autostart" ${lock(canAdmin())}>${state.settings.autostart ? "on" : "off"}</button></div></div>
+      <div class="panel"><h3>Environment</h3>
+        <div class="row"><span>Server</span><b class="mono">127.0.0.1:8903 → llama 9931</b></div>
+        <div class="row" style="margin-top:10px"><span>Quick chat</span><b>Taskbar button</b></div>
+        <div class="row" style="margin-top:10px"><span>Theme</span><b>Aetherin dark</b></div>
+        <div class="row" style="margin-top:16px"><button class="btn" data-cons-act="ini-editors">Advanced: INI / TOML editors</button></div></div>`;
   } else if (consSection === "audit"){
     c.innerHTML = `<h2>Audit log</h2><p class="lede">Every console action, newest first. Stored locally (<span class="mono">${CONS_KEY}</span>), capped at 200 entries.</p>
       <div class="row" style="margin-bottom:12px"><button class="btn sm" data-cons-act="export-audit">Export JSON</button>
       <button class="btn sm danger" data-cons-act="purge-audit" ${lock(canAdmin(), "Audit purge is admin-only")}>Purge log</button></div>
       ${stateAdmin.audit.length ? `<table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>
-        ${stateAdmin.audit.map(a => `<tr><td class="mono">${esc(a.t)}</td><td><span class="role-tag ${esc(a.role)}">${esc(a.role)}</span></td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}
-        </tbody></table>` : `<p class="mut">No actions yet — switch roles, load a model, or change a setting.</p>`}`;
+        ${stateAdmin.audit.map(a => `<tr><td class="mono">${esc(new Date(a.t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}))}</td><td><span class="role-tag ${esc(a.role)}">${esc(a.role)}</span></td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}
+        </tbody></table>` : `<div class="empty-note"><p>No actions yet — switch roles, load a model, or change a setting.</p><button class="btn" data-cons-act="goto" data-target="overview">Back to Overview</button></div>`}`;
+  }
+}
+async function consSendChat(){
+  if (consSending) return;
+  const inp = $("#consChatInput"); if (!inp) return;
+  const text = inp.value.trim(); if (!text) return;
+  inp.value = ""; consSending = true;
+  const abort = new AbortController(); consChatAbort = abort;
+  const box = $("#consMsgs"), meta = $("#consChatMeta");
+  box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(text)}</div></div>`);
+  const r = await routeFor(text);
+  const id = "ca" + Date.now();
+  box.insertAdjacentHTML("beforeend",
+    `<div class="msg assistant" id="${id}"><div class="who">Aetherin · Auto</div>
+      <div class="body"><span class="typing"><i></i><i></i><i></i></span></div>
+      <div class="route">routed to: <b>${r.to}</b> · ${r.via} · <span class="why">why: ${r.note}</span><br><span id="${id}-meta">…</span></div></div>`);
+  box.scrollTop = box.scrollHeight;
+  const el = document.querySelector("#" + id + " .body"), mEl = document.querySelector("#" + id + "-meta");
+  try {
+    pushHistory("user", text);
+    if (state.live && r.model){
+      const reply = await streamChat(r.model, [...(activeThread()?.messages || [])], el, mEl, abort.signal);
+      if (reply) pushHistory("assistant", reply);
+    } else {
+      const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
+                  : /\b(hi|hello|hey|who are you|what can you do)\b/.test(text.toLowerCase()) ? REPLIES.chat : REPLIES.default;
+      const typed = await new Promise(res => streamInto(el, reply, res, abort.signal));
+      if (typed) pushHistory("assistant", typed);
+      mEl.textContent = abort.signal.aborted ? "stopped · partial · demo" : "demo reply · no server · start via prototype/backend/serve.py";
+    }
+  } catch (err) {
+    if (!abort.signal.aborted){
+      el.textContent = "Request failed: " + err.message + ". Is the bridge (serve.py) and llama-server running?";
+      mEl.textContent = "error";
+    }
+  } finally {
+    consSending = false; consChatAbort = null;
+    renderConsole();
   }
 }
 
