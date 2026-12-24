@@ -37,8 +37,10 @@ def omp_entry(name):
     if name == "filesystem":
         return {"type": "stdio", "command": "npx.cmd",
                 "args": ["-y", "@modelcontextprotocol/server-filesystem", REPO]}
+    # mcp<2 pin: mcp-server-sqlite uses the pre-2.0 Server API
+    # (list_resources); mcp 2.x removed it and the server crashes on startup.
     return {"type": "stdio", "command": "uvx",
-            "args": ["--from", "mcp-server-sqlite", "mcp-server-sqlite", "--db-path", DB]}
+            "args": ["--from", "mcp-server-sqlite", "--with", "mcp<2", "mcp-server-sqlite", "--db-path", DB]}
 
 
 def oc_entry(name):
@@ -46,7 +48,7 @@ def oc_entry(name):
         return {"type": "local",
                 "command": ["npx.cmd", "-y", "@modelcontextprotocol/server-filesystem", REPO]}
     return {"type": "local",
-            "command": ["uvx", "--from", "mcp-server-sqlite", "mcp-server-sqlite", "--db-path", DB]}
+            "command": ["uvx", "--from", "mcp-server-sqlite", "--with", "mcp<2", "mcp-server-sqlite", "--db-path", DB]}
 
 
 def load(path: Path):
