@@ -41,7 +41,7 @@
 <li><a href="#main-window">Main window</a></li>
 <li><a href="#screens">Screens</a></li>
 <li><a href="#tray-flyout">Tray flyout</a></li>
-<li><a href="#overlay-altspace">Overlay (Alt+Space)</a></li>
+<li><a href="#overlay-quick-chat-button">Overlay (Quick chat button)</a></li>
 <li><a href="#first-run-wizard">First-run wizard</a></li>
 <li><a href="#interaction-rules">Interaction rules</a></li>
 </ul>
@@ -50,13 +50,13 @@
 </div>
 </div>
 <h1 id="ui-structure">UI structure</h1>
-<p>One app, three surfaces: the tray flyout, the Alt+Space overlay, and the main
+<p>One app, three surfaces: the tray flyout, the Quick chat overlay (taskbar button), and the main
 window. Everything is reachable from the main window; the flyout and overlay
 are shortcuts.</p>
 <div class="mermaid">flowchart TB
     Tray["Tray icon"]
     Flyout["Tray flyout (compact)"]
-    Overlay["Alt+Space overlay (quick chat)"]
+    Overlay["Quick chat overlay (taskbar button)"]
     Main["Main window"]
     Tray --> Flyout
     Tray --> Overlay
@@ -133,7 +133,7 @@ are shortcuts.</p>
 <tr>
 <td><strong>Settings</strong></td>
 <td>Everything else</td>
-<td>Server host/port/token, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs, advanced INI/TOML editors</td>
+<td>Server host/port/token, autostart, theme, paths, storage, privacy defaults, updates, logs, advanced INI/TOML editors</td>
 </tr>
 </tbody>
 </table>
@@ -143,13 +143,13 @@ are shortcuts.</p>
 │ big · 9B-class Q5 · 92 tok/s        │
 │ router · LFM 1.2B · 8 W             │
 │ ──────────────────────────────────── │
-│ [ Open chat ]    [ Alt+Space quick ] │
+│ [ Open chat ]    [ Quick chat ]      │
 │ [ Start all ]    [ Stop all ]        │
 │ ──────────────────────────────────── │
 │ Recently used models…               │
 └──────────────────────────────────────┘
 </code></pre>
-<h2 id="overlay-altspace">Overlay (Alt+Space)</h2>
+<h2 id="overlay-quick-chat-button">Overlay (Quick chat button)</h2>
 <p>Borderless spotlight chat with a model badge and streaming answer. Hides
 instead of closing and remembers the last conversation.</p>
 <h2 id="first-run-wizard">First-run wizard</h2>

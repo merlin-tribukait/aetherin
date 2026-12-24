@@ -53,7 +53,7 @@
 </div>
 </div>
 <h1 id="current-state">Current state</h1>
-<p>As of 2026-12-23. This file records what exists <strong>now</strong>, so the plan can be
+<p>As of 2026-12-24. This file records what exists <strong>now</strong>, so the plan can be
 improved from a truthful baseline instead of memory.</p>
 <h2 id="what-exists">What exists</h2>
 <h3 id="repository">Repository</h3>
@@ -63,14 +63,23 @@ improved from a truthful baseline instead of memory.</p>
     sibling fork; single repo from here). <code>Aetherin.csproj</code> (shell),
     <code>Aetherin.Common</code>, <code>Aetherin.Engine</code> (server lifecycle + <code>Router</code> +
     <code>CloudCatalog</code>, ported from the bridge), <code>Aetherin.HuggingFace</code>,
-    <code>Aetherin.Catalog</code>, <code>Aetherin.Tests</code>, <code>Aetherin.Engine.Tests</code> (1,214
-    tests, all passing; <code>dotnet build -p:Platform=x64</code>). Brand tiles/splash
-    rendered from the crest. Rebranded: tray icon, <code>%LOCALAPPDATA%\Aetherin</code>,
-    titles, Settings page.</li>
+    <code>Aetherin.Catalog</code>, <code>Aetherin.Tests</code>, <code>Aetherin.Engine.Tests</code>,
+    <code>Aetherin.Fleet</code>, <code>Aetherin.Routing</code>, <code>Aetherin.Profiles</code> (+tests).
+    1,920 tests passing (656 + 1,214 + 26 + 9 + 9; verified 2026-12-24);
+    <code>dotnet build -p:Platform=x64</code>. Brand tiles/splash rendered from the
+    crest. Rebranded: tray icon, <code>%LOCALAPPDATA%\Aetherin</code>, titles, Settings
+    page. Real OS tray: <code>H.NotifyIcon</code> + <code>TrayIconManager</code>, tray-only main
+    window, Alt+Space hotkey.</li>
 <li><code>docs/</code> with the state, plan, system tiers, UI, design and architecture
     documents.</li>
-<li><code>prototype/</code> - runnable web shell (PWA) + Python bridge (<code>serve.py</code>),
-    live against a real llama-server router or demo mode.</li>
+<li><code>prototype/</code> - runnable web shell (tray/desktop-only baseline <code>d6d02dc</code>)<ul>
+<li>Python bridge (<code>serve.py</code>), live against a real llama-server router
+or demo mode. The prototype <em>simulates</em> the tray flyout / taskbar /
+Alt+Space overlay in the browser — no real OS tray. Cloud, PWA and
+SQLite persistence were prototyped and rolled back (recoverable from
+history); decisions stand in <code>docs/CROSS-PLATFORM.md</code> §6.</li>
+</ul>
+</li>
 <li><code>tools/build_docs.py</code> - Markdown to static HTML using the Aetherin design.</li>
 <li><code>assets/</code> - fonts (<code>archivo</code>, <code>darkerGrotesque</code>, <code>berkeleyMono</code>), CSS,
     <code>mermaid.min.js</code> (offline diagram rendering), brand art.</li>
@@ -85,7 +94,8 @@ improved from a truthful baseline instead of memory.</p>
 <li>It contains <code>DESIGN-Collection/</code> (brand assets, tokens, component overviews,
   the Aetheris web/desktop/mobile/CLI mockups) and <code>DESIGNs/</code> (a living
   design-system portal generator with per-project docs and tokens).</li>
-<li>The Aetherin docs site uses its tokens: dark surface <code>#0B0D0E</code>,
+<li>The Aetherin docs site uses its tokens: dark surface <code>#04060C</code> (Design Guide
+<code>brand_tokens.css</code>),
   <code>archivo</code> body / <code>darkerGrotesque</code> headings / <code>berkeleyMono</code> code, 4px
   spacing grid, no blur, no zebra striping. Accent color: the crest's cyan
   <code>#38E8FF</code> with violet <code>#8B6BFF</code> (the design system's <code>#FF6901</code> orange is
