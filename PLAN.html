@@ -44,6 +44,7 @@
 <li><a href="#definition-of-done">Definition of done</a></li>
 <li><a href="#risks">Risks</a></li>
 <li><a href="#next-steps">Next steps</a></li>
+<li><a href="#v01-build-notes-2026-12-24">v0.1 build notes (2026-12-24)</a></li>
 </ul>
 </li>
 </ul>
@@ -223,6 +224,19 @@ benchmarks UI, Store submission.</p>
 <li>Wire router mode with the two local models and prove it with a chat request.</li>
 <li>Port the PocketFleet backend registry into the new C# project with tests.</li>
 </ol>
+<h2 id="v01-build-notes-2026-12-24">v0.1 build notes (2026-12-24)</h2>
+<ul>
+<li>MSIX builds locally via <code>dotnet msbuild Aetherin.csproj -t:Build
+  -p:Configuration=Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64
+  -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false</code>
+  (VS BuildTools MSBuild alone cannot resolve Microsoft.NET.Sdk; dotnet
+  msbuild can). Verified: unsigned <code>Aetherin_0.16.0.0_x64.msix</code> (70 MB,
+  identity <code>MerlinTribukait.Aetherin</code>, all assemblies incl. Fleet/
+  Routing/Profiles). Install via <code>Add-AppxPackage</code> (dev mode) or the
+  staged <code>Add-AppDevPackage.ps1</code>.</li>
+<li>First-answer smoke still requires a signed install + a loaded model;
+  do it on the release tag, not on unsigned builds.</li>
+</ul>
   </main>
   <footer class="footer">
     <span>Aetherin · docs generated 2026-12-24</span>

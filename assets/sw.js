@@ -1,12 +1,16 @@
 /* Aetherin offline shell: caches the prototype + assets so the PWA opens
    without a network. Chat/API requests are always live (never cached). */
-const CACHE = "aetherin-shell-v1";
+const CACHE = "aetherin-shell-v2";
 const CORE = [
   "./prototype/index.html",
   "./assets/css/aetherin.css",
   "./assets/brand/favicon.svg",
   "./assets/brand/aetherin-crest.svg",
   "./assets/brand/aetherin-full.png",
+  "./assets/brand/icon-192.png",
+  "./assets/brand/icon-512.png",
+  "./assets/brand/icon-maskable-512.png",
+  "./assets/manifest.webmanifest",
   "./assets/fonts/archivo-500.woff2",
   "./assets/fonts/darkerGrotesque-500.woff2",
   "./assets/fonts/berkeleyMono-Regular.woff2",

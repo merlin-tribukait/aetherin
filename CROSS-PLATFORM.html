@@ -46,7 +46,7 @@
 </li>
 <li><a href="#4-settings-configs-where-do-they-live-shared-across-devices">4. Settings / configs: where do they live, shared across devices?</a></li>
 <li><a href="#5-linux-server-capacity-check">5. Linux server: capacity check</a></li>
-<li><a href="#6-decision-needed-before-implementation">6. Decision needed before implementation</a></li>
+<li><a href="#6-decisions-2026-12-24">6. Decisions (2026-12-24)</a></li>
 </ul>
 </li>
 </ul>
@@ -192,18 +192,18 @@ settings/threads follow them. Local-only mode still works fully offline.</p>
 Enough for an account/sync service + static hosting of the web shell.
 <strong>Not</strong> enough for local inference hosting (no GPU) — cloud models cover
 the "big model" role there, same as the Low tier.</p>
-<h2 id="6-decision-needed-before-implementation">6. Decision needed before implementation</h2>
+<h2 id="6-decisions-2026-12-24">6. Decisions (2026-12-24)</h2>
 <ol>
-<li><strong>Mobile surface:</strong> responsive web shell (PWA) — recommended — or native
-   iOS/Android? (Native = new project, new team cost.)</li>
-<li><strong>Account sync:</strong> build the small server service now, or defer sync and
-   ship cloud + responsive first?</li>
-<li><strong>Cloud keys:</strong> SQLite <code>secrets</code> table on the bridge (recommended) or
-   environment variables only?</li>
+<li><strong>Mobile surface: responsive web shell (PWA).</strong> Decided. No native
+   iOS/Android app; the WinUI app stays Windows-only.</li>
+<li><strong>Account sync: deferred.</strong> No account/sync service. Local-only until
+   explicitly reopened. Cloud + responsive PWA proceed without sync.</li>
+<li><strong>Cloud keys: SQLite <code>secrets</code> table on the bridge</strong> (Settings UI,
+   server-side only). Not environment variables.</li>
 </ol>
-<p>Once approved, implementation order: (a) bridge cloud proxy + catalog,
-(b) responsive shell, (c) account sync service. No backend code lands
-before these calls are made.</p>
+<p>Implementation state: (a) bridge cloud proxy + catalog — done; (b)
+responsive shell — done (bottom nav ≤760px, PWA manifest + service
+worker). (c) account sync — deferred indefinitely.</p>
   </main>
   <footer class="footer">
     <span>Aetherin · docs generated 2026-12-24</span>

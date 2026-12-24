@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="CUTOVER.html">Cutover plan — reference projects → standalone Aetherin</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link active" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -76,9 +76,6 @@ HTTP (the relative asset paths need a server):</p>
 </code></pre>
 <p><strong>With live backend:</strong> Run the bridge proxy to connect to llama-server:</p>
 <pre><code class="language-powershell"># Start llama-server in router mode (discovery + load/unload control)
-# Verified build: llama-server 1.2.0-dev (build 13642, commit b580dc116),
-# installed via winget (ggml.llamacpp). The bridge can spawn it itself with
-# --llama-bin &lt;path&gt; (default: `llama-server` from PATH).
 llama-server --models-dir &quot;$HOME/.llama/models&quot; --models-max 2 --models-memory-margin 1024 --host 127.0.0.1 --port 9931 --ctx-size 8192 --jinja --no-ui --log-file prototype/backend/server.log
 
 # Start the bridge proxy (serves prototype + proxies /api/* to llama-server)
