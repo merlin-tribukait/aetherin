@@ -168,6 +168,8 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 /* ---------- tray flyout (mirrors Llama-Windows MainWindow.xaml) ---------- */
 #flyout{position:fixed;right:14px;bottom:56px;width:420px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;z-index:50}
 #flyout.hidden{display:none}
+.fly-actions{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--ax-border-subtle)}
+.fly-actions .btn{flex:1;justify-content:center}
 .fly-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--ax-border-subtle)}
 .fly-head img{width:24px;height:24px}
 .fly-head .name{font:700 15px var(--font-heading);letter-spacing:.05em;text-transform:uppercase}
@@ -264,7 +266,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
   </section>
 
   <!-- ================= TRAY FLYOUT ================= -->
-  <section class="win" id="flyout" aria-label="Tray flyout">
+  <section class="win hidden" id="flyout" aria-label="Tray flyout">
     <div class="fly-head">
       <img src="../assets/brand/aetherin-crest.svg" alt="">
       <div><div class="name">Aetherin</div><div class="sub" id="flySub">1 model loaded</div></div>
@@ -277,6 +279,11 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
     <div class="banner" id="updateBanner">
       <span>●</span><span><b>New version available</b> — <a href="#" id="updateLink">v0.2.0</a></span>
       <button class="icon-btn" style="margin-left:auto" id="bannerX" aria-label="Dismiss">✕</button>
+    </div>
+    <div class="fly-actions">
+      <button class="btn primary" id="flyStartAll">Start all</button>
+      <button class="btn" id="flyStopAll">Stop all</button>
+      <button class="btn" id="flyQuick">Quick chat (Alt+Space)</button>
     </div>
     <div class="fly-scroll">
       <div class="fly-sec">Models</div>
@@ -292,7 +299,7 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
         <div id="hubResults"></div>
       </div>
     </div>
-    <div class="fly-foot"><span id="flyVer">Aetherin 0.1.0 · llama.cpp bXXXX</span><span id="flyStatus">● server ready</span></div>
+    <div class="fly-foot"><span id="flyVer">Aetherin 0.1.0 · llama.cpp bXXXX</span><span id="serviceState" class="mono">○ service stopped</span><span id="flyStatus">● server ready</span></div>
   </section>
 
   <!-- ================= OVERLAY ================= -->
@@ -452,7 +459,11 @@ async function unloadModel(id){
   }
   try { await api("models/unload", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 30000); }
   catch (e) { /* server may already have unloaded it (400) */ }
-  if (state.loaded === id) state.loaded = null;
+  // Optimistic clear: refreshModels() below is the source of truth, but a
+  // second unload in the same tick (e.g. Stop all) must not re-fire on a
+  // stale loadedIds entry while the first refresh is still in flight.
+  state.loadedIds = state.loadedIds.filter(x => x !== id);
+  if (state.loaded === id) state.loaded = state.loadedIds.find(x => modelById(x)?.role === "big") || state.loadedIds[0] || null;
   await refreshModels(); syncSurfaces(); renderModels();
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -514,6 +525,18 @@ function md(src){
 }
 
 /* ---------- sync: loaded state -> flyout, topbar, overlay, tray ---------- */
+// Asks the bridge (if running) whether the service supervisor is active.
+// Best-effort: never blocks rendering.
+async function syncServiceState(){
+  try {
+    const r = await fetch("/api/service", {signal: AbortSignal.timeout(2000)});
+    if (!r.ok) return;
+    const d = await r.json();
+    const el = $("#serviceState"); if (!el) return;
+    el.textContent = d.running ? "● service running" : "○ service stopped";
+    el.style.color = d.running ? "var(--ax-success)" : "var(--ax-text-3)";
+  } catch { /* bridge down or old version */ }
+}
 function syncSurfaces(){
   const lm = loadedModel();
   $("#flySub").textContent = state.loadedIds.length
@@ -674,6 +697,18 @@ $("#bigPill").addEventListener("click", () => { switchView("models"); });
 $("#launchBtn").addEventListener("click", () => { $("#mainWin").classList.remove("hidden"); $("#launchBtn").classList.add("on"); });
 $("#trayBtn").addEventListener("click", () => {
   $("#flyout").classList.toggle("hidden"); $("#trayBtn").classList.toggle("on");
+});
+$("#flyStartAll").addEventListener("click", async () => {
+  for (const role of ["big", "router"]){
+    const m = state.models.find(x => x.role === role && x.serverStatus !== "loaded" && x.serverStatus !== "loading");
+    if (m) await loadModel(m.id);
+  }
+});
+$("#flyStopAll").addEventListener("click", async () => {
+  for (const id of [...state.loadedIds]) await unloadModel(id);
+});
+$("#flyQuick").addEventListener("click", () => {
+  $("#flyout").classList.add("hidden"); $("#trayBtn").classList.remove("on"); openOverlay();
 });
 document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.act === "open-chat") switchView("chat");
@@ -1213,6 +1248,9 @@ $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", min
   try { renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); renderThreadList(); switchView("chat"); } catch {}
   // Restore persisted toggles that live outside settings.
   try { const ct = $("#cloudTgl"); if (ct){ ct.checked = !!state.settings.allowCloud; $("#cloudState").textContent = `allow_cloud = ${ct.checked}`; } } catch {}
+  // Tray flyout starts hidden (tray icon opens it); main window stays open.
+  $("#flyout").classList.add("hidden"); $("#trayBtn").classList.remove("on");
+  if (state.settings.autostart) syncServiceState();
 })();
 </script>
 </body>
