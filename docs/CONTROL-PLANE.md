@@ -41,7 +41,7 @@ interchangeable cells of one pool (`BackendCfg` in
 | Backend pick + audit | `app/Aetherin.Routing/RoutingService.cs` | ✅ tested, **not wired** |
 | Audit ring (1000) | `app/Aetherin.Fleet/AuditLog.cs` | ✅ |
 | Bridge proxy + downloads | `prototype/backend/serve.py` | ✅ live-proven |
-| Worker register/lease/heartbeat | PocketFleet protocol | ❌ **not implemented anywhere** |
+| Worker register/lease/heartbeat | PocketFleet protocol | ✅ **implemented here** (`control_plane.py` `WorkerRegistry`, `worker.py` client; live-smoked) |
 
 This prototype ports the tested C# contracts to Python stdlib so the web
 console can use them today, and adds the missing worker protocol. The C#
@@ -128,12 +128,12 @@ Stdlib-only: register → heartbeat loop → lease → run kind (`echo`, `hash`)
 - Native iOS/Android. Phones stay workers.
 - Multi-user LAN serving, account sync, NPU beyond the backend abstraction.
 
-## 7. Verification
+## 7. Verification (done 2026-12-24)
 
-- `python -m unittest discover -s prototype/backend` — policy/pick/planner/
-  router/worker/store tests.
-- `python3 -m py_compile` both Python files; `node --check` on extracted
+- `python -m unittest discover -s prototype/backend` — 26 tests pass
+  (policy/pick/planner/router/worker/store).
+- `python3 -m py_compile` all Python files; `node --check` on extracted
   `<script>`.
 - Live smoke: llama-server + bridge, `fleet/decide` + `fleet/chat`
-  (real tokens), `worker.py` lease/complete cycle, console browser smoke
-  in demo and live.
+  (real tokens, audited), `worker.py` lease/complete cycle, console
+  browser smoke in live mode (Fleet/Tasks/Routing sections).

@@ -1,8 +1,10 @@
 # UI structure
 
-One app, three surfaces: the tray flyout, the Quick chat overlay (taskbar button), and the main
-window. Everything is reachable from the main window; the flyout and overlay
-are shortcuts.
+One app, four surfaces: the tray flyout, the Quick chat overlay (taskbar button), the main
+window, and the full-screen management console (taskbar button). Everything is
+reachable from the main window; the flyout and overlay are shortcuts; the
+console is the control-plane view (live when the bridge is up, demo data
+otherwise). See `docs/CONTROL-PLANE.md`.
 
 ```mermaid
 flowchart TB
@@ -21,6 +23,7 @@ flowchart TB
     Main --> Tasks["Tasks & Workers"]
     Main --> Profiles["Profiles & Benchmarks"]
     Main --> Settings["Settings"]
+    Tray --> Console["Console (13 sections)"]
 ```
 
 ## Main window
@@ -73,6 +76,18 @@ flowchart TB
 
 Borderless spotlight chat with a model badge and streaming answer. Hides
 instead of closing and remembers the last conversation.
+
+## Console (admin)
+
+Docs-site shell (264px sidebar, breadcrumb topbar, 1024px content,
+off-canvas ≤900px). Sections: Overview, Home / Status, Chat, Models,
+Hub & Downloads, Service, Fleet & Devices, Routing, Tasks & Workers,
+Profiles & Benchmarks, Users & Roles, Settings, Audit log. Fleet /
+Tasks / Routing read live control-plane data (`/api/fleet`, `/api/workers`,
+`/api/tasks`, `/api/fleet/decide`) when the bridge is up; otherwise
+static demo rows. Roles (admin/operator/viewer) are a local demo gate,
+not authentication. A standalone fake-data preview lives at
+`prototype/dummy.html`.
 
 ## First-run wizard
 

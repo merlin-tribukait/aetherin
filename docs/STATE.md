@@ -101,24 +101,35 @@ improved from a truthful baseline instead of memory.
    via llama.cpp overflow flags and a planner.
 6. **Docs first**: this repo holds the plan and design system until the code
    milestones start.
+7. **One local control plane** (2026-12-24): the bridge owns fleet/routing/
+   workers/audit; web + WinUI clients are thin. The public website never
+   manages LAN devices. See `docs/CONTROL-PLANE.md`.
+8. **Strata is a reference, not a system**: the planner + llama.cpp overflow
+   flags (`--fit`, `-ngl`, `-lm mmap`, dual-GPU `-ts`) do the job.
 
 ## Open questions
 
-- Product name: "PocketLlama" is a working name; the design repo uses
-  "Aetheris" for a product. Which name is canonical?
-- Is Aetherin the umbrella brand and Aetheris the app, or the same thing?
+- ~~Product name~~ Resolved 2026-12-24: **Aetherin**. Aetheris is the
+  design-repo name only; Aetherin is the umbrella/product, not a separate app.
+- ~~Aetherin/Aetheris relationship~~ Resolved with the name (above).
 - Target for v0.1: internal only, or a public GitHub release?
 - ~~GPL-3.0 for this repo combined with MIT components (llama.cpp,
   Llama-Windows, Strata, PocketFleet): the combined work stays GPL; is that
   intended for distribution?~~ Resolved 2026-12-24: repo switched to MIT,
   matching llama.cpp / Llama-Windows / Strata / PocketFleet — no copyleft
   entanglement.
-- Should the phone-worker Python scripts live here or in PocketFleet?
+- ~~Phone-worker Python scripts~~ Resolved 2026-12-24: here, as
+  `prototype/backend/worker.py` (stdlib, register/heartbeat/lease/complete).
+  PocketFleet remains the protocol reference only.
 - Which tier is the minimum supported target for v1.0 (see `SYSTEM-TIERS.md`)?
 - Resolved: the docs site is published on GitHub Pages (`gh-pages` branch).
 - Resolved 2026-12-24: cross-platform calls — responsive PWA as the mobile
   surface, sync deferred, cloud keys in SQLite `secrets` (see
-  `docs/CROSS-PLATFORM.md` §6). The native app (`app/`) is parked, and the
-  prototype was rolled back to the tray/desktop-only baseline (`d6d02dc`)
-  — cloud/PWA/SQLite prototype work removed; the decisions stand, the
-  code is future work.
+  `docs/CROSS-PLATFORM.md` §6). The prototype was rolled back to the
+  tray/desktop-only baseline (`d6d02dc`) — cloud/PWA work removed, history
+  preserved; SQLite persistence has since returned as the control-plane
+  `state.db` (see above). The native app (`app/`) is built but its
+  Fleet/Routing libraries are not yet wired into the shell UI.
+- Resolved 2026-12-24: **control plane is local, never the website**
+  (`docs/CONTROL-PLANE.md`). One bridge process owns the pool; clients are
+  thin. Strata stays a reference, not a system.

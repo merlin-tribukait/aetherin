@@ -3,6 +3,14 @@
 Realistic, trimmed plan for the Aetherin app: the Llama-app experience plus
 fleet orchestration and bigger-than-VRAM model support.
 
+**Status (2026-12-24):** v0.1 and the fleet brain are further along than
+the milestone table below suggests. The native `app/` builds (1,920 tests),
+the prototype runs live against a real llama-server router, and the
+control plane (`docs/CONTROL-PLANE.md`) — fleet pool, policies, planner,
+routing, worker protocol, audit — is built and live-smoked in Python
+(`prototype/backend/control_plane.py`, 26 tests). What remains is wiring
+the tested C# Fleet/Routing into the WinUI shell, cloud, and the PWA.
+
 ```mermaid
 flowchart LR
     subgraph Pillars
@@ -86,13 +94,19 @@ benchmarks UI, Store submission.
 | Hardware claims age badly | Benchmark per device profile and show measured numbers, never marketing ones |
 | Scope creep | The v1.0 cut list above; everything else goes to the backlog |
 
-## Next steps
+## Next steps (updated 2026-12-24)
 
-1. Confirm the product name and the Aetherin/Aetheris relationship.
-2. Resolve the open questions in `STATE.md`.
-3. Start v0.1: copy Llama-Windows into a working fork, rename, build.
-4. Wire router mode with the two local models and prove it with a chat request.
-5. Port the PocketFleet backend registry into the new C# project with tests.
+1. ~~Confirm the product name and the Aetherin/Aetheris relationship.~~ Done:
+   Aetherin (see `docs/IDEAS.md`).
+2. ~~Start v0.1: fork, rename, build.~~ Done: `app/` builds, 1,920 tests.
+3. ~~Wire router mode and prove it with a chat request.~~ Done: live-proven
+   2026-12-24 (llama-server `:9931` + bridge `:8903`, real SSE, timings).
+4. ~~Port the PocketFleet backend registry with tests.~~ Done in C#
+   (`Aetherin.Fleet`, `Aetherin.Routing`) and Python control plane.
+5. **Wire C# Fleet/Routing into the WinUI shell** — contracts exist in
+   both stacks; the shell UI is the missing half.
+6. **Cloud** (models.dev) behind `allow_cloud`; **PWA** shell.
+7. Harden the daily driver: one supervised command, graceful failures.
 
 ## v0.1 build notes (2026-12-24)
 

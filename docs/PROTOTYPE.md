@@ -18,8 +18,8 @@ to demo mode when the bridge is unavailable (e.g., GitHub Pages).
           title="Aetherin desktop prototype — interactive"
           loading="lazy" referrerpolicy="no-referrer"></iframe>
 </div>
-<p class="proto-caption">Interactive prototype, embedded. Use the tray icon for the
-flyout and <kbd>Alt</kbd>+<kbd>Space</kbd> for the overlay; the frame is a
+<p class="proto-caption">Interactive prototype, embedded. Use the taskbar buttons: AETHERIN (main window), Quick chat (overlay),
+tray icon (flyout), and Console (admin console). The frame is a
 scaled-down desktop, so the layout is best judged full-screen.</p>
 
 Locally, serve the repository root over
@@ -65,14 +65,18 @@ docs-site shell — fixed 264px sidebar with a filter, sticky breadcrumb
 topbar, centered 1024px content, off-canvas sidebar at ≤900px. It is a
 view over the app, not a second store: Home/Chat/Models/Hub mirror the
 main window's views and share its state, threads, routing and download
-flows; the rest (Fleet, Routing, Tasks, Profiles) are console-only
-surfaces, honest about what is still un-wired (PocketFleet backend work,
-alerts instead of fake data). It reuses the same state,
-`loadModel`/`unloadModel`, `refreshModels` and the demo/live split; roles
-(admin/operator/viewer) are a local demo gate only, not authentication,
-and the audit log persists locally in `localStorage`
-(`aetherin.console.v1`). A standalone fake-data preview lives at
-`prototype/dummy.html` (no backend, resets on reload).
+flows. Fleet, Tasks and Routing read **live control-plane data** when
+the bridge is up (`/api/fleet`, `/api/workers`, `/api/tasks`,
+`/api/fleet/decide`, `/api/fleet/chat` — see `docs/CONTROL-PLANE.md`) and
+fall back to static demo rows without it. Profiles stay static demo data.
+It reuses the same state, `loadModel`/`unloadModel`, `refreshModels`
+and the demo/live split; roles (admin/operator/viewer) are a local demo
+gate only, not authentication, and the console audit log persists
+locally in `localStorage` (`aetherin.console.v1`) — fleet decisions
+additionally persist server-side in `state.db`. Settings dual-write
+localStorage and (when live) `POST /api/settings`. A standalone
+fake-data preview lives at `prototype/dummy.html` (no backend, resets
+on reload).
 
 ## How it behaves (demo mode, no backend)
 
@@ -129,9 +133,14 @@ When served via the bridge with llama-server running:
 
 ## Next steps
 
-1. Integrate OS tray icon and system service (for true desktop app behavior).
-2. Replace the `localStorage` persistence with SQLite for settings and loaded
-   model state (threads/history already persist locally). (Reverted from
-   the prototype on 2026-12-24 along with the cloud/PWA work — decisions
-   recorded in `docs/CROSS-PLATFORM.md` §6, implementation is future work.)
-3. Add a real WinUI/C# app shell (see `docs/ARCHITECTURE.md`).
+1. ~~Integrate OS tray icon and system service~~ Done in the native app
+   (`app/`: real tray, Alt+Space, supervisor via `tools/service.py`).
+   The prototype still simulates the tray in-page by design.
+2. ~~Replace `localStorage` with SQLite for settings~~ Done for the
+   control plane: bridge `state.db` (settings, secrets, audit, backend
+   overlay) via `/api/settings` and `/api/keys`; chat threads still
+   persist in `localStorage` (demo fallback by design).
+3. ~~Add a real WinUI/C# app shell~~ Done as a fork (`app/`); remaining
+   work is wiring Fleet/Routing into the shell UI.
+4. Cloud backends behind `allow_cloud` (models.dev catalog), then the
+   responsive PWA shell. See `docs/CROSS-PLATFORM.md` §6.

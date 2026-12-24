@@ -2,7 +2,10 @@
 
 Target architecture for the Aetherin app: a native Windows shell (fork of
 Llama-Windows, WinUI 3 / C#) that owns the model servers and the routing, with
-one OpenAI-compatible endpoint.
+one OpenAI-compatible endpoint. **Implemented first as a local control plane**
+(the Python bridge, `docs/CONTROL-PLANE.md`): one process owns the pool,
+clients (web console, WinUI shell) are thin, and every backend speaks
+OpenAI HTTP. The public website never manages LAN devices.
 
 ```mermaid
 flowchart TB
@@ -82,9 +85,12 @@ Aetherin/
 └─ assets/                         # fonts, CSS, brand art
 ```
 
-Planned, not yet built: `Aetherin.Fleet/` (backend pool, policies, planner,
-audit), `Aetherin.Routing/` (decision log on top of `Engine.Router`),
-`Aetherin.Workers/`, `Aetherin.Profiles/`. Build with
+Built (2026-12-24): `Aetherin.Fleet/` (backend pool, policies, planner,
+audit), `Aetherin.Routing/` (decision on top of `Engine.Router`),
+`Aetherin.Profiles/`. All tested (26 + 9 + 9 tests) but **not yet wired
+into the WinUI shell UI** — the Python control plane
+(`prototype/backend/control_plane.py`, `docs/CONTROL-PLANE.md`) is the
+live reference implementation of the same contracts. Build with
 `dotnet build app/Aetherin.csproj -p:Platform=x64`; tests via
 `dotnet test app/Aetherin.Engine.Tests/Aetherin.Engine.Tests.csproj
 -p:Platform=x64`.
@@ -96,11 +102,11 @@ audit), `Aetherin.Routing/` (decision log on top of `Engine.Router`),
 | Chat UI, tray, overlay, catalog | Llama-Windows | Fork the shell |
 | Server lifecycle, presets, overrides | Llama-Windows `LlamaApp.LlamaCpp` | Keep and extend (`Aetherin.Engine`) |
 | Multi-model serving, tools, multimodal | llama.cpp | Router mode + server features |
-| Backend pool, policies, privacy, audit | PocketFleet | Port `backends.py`, `planner.py`, `server.py` logic to C# — **not started** |
-| Phone workers, batch | PocketFleet | Keep the HTTP protocol; phone script stays Python — **not started** |
+| Backend pool, policies, privacy, audit | PocketFleet | Ported to C# (`Aetherin.Fleet`, tested) **and** to the Python control plane (`prototype/backend/control_plane.py`, live). Shell wiring pending. |
+| Phone workers, batch | PocketFleet | Protocol implemented in the control plane (`/api/workers`, `/api/tasks`); worker client `prototype/backend/worker.py` (Python, stdlib). Live-smoked. |
 | Cloud models | models.dev | `Aetherin.Engine.CloudCatalog` (ported 2026-12-24): catalog parsing, OpenAI SSE proxy, DPAPI keys in settings; bridge keeps the same contract |
-| Web shell (mobile/tablet) | Prototype HTML | Responsive PWA; chat over cloud/LAN, no on-device inference |
-| Memory overflow, expert pool | Strata (reference) | Use llama.cpp flags via the planner; do not copy the engine |
+| Web shell (mobile/tablet) | Prototype HTML | Responsive PWA (decided, not built); chat over cloud/LAN, no on-device inference. The prototype itself is already a full web shell (main window + flyout + overlay + console). |
+| Memory overflow, expert pool | Strata (reference) | Use llama.cpp flags via the planner; do not copy the engine. Planner plans (`gpu_full`, `gpu_dual`, `expert_tier`, `stream`, `remote`, `cloud`) exist in both C# and Python. |
 | Smart routing | Orchestrator | `Aetherin.Engine.Router` (ported 2026-12-24): forced keywords + LLM classifier + heuristic, golden-tested against the prototype |
 
 ## Configuration
@@ -113,3 +119,5 @@ audit), `Aetherin.Routing/` (decision log on top of `Engine.Router`),
 | `model-context-presets.ini` | generated | router presets (do not edit) |
 | `profiles/*.json` | app | measured device profiles |
 | `audit.jsonl` | app (optional) | persisted routing audit |
+| `prototype/backend/state.db` | bridge | control-plane state: settings, `secrets` (server-side only), audit, backend overlay (git-ignored) |
+| `prototype/backend/fleet.toml` | user | bridge backends/policies (example: `fleet.example.toml`) |

@@ -1,20 +1,24 @@
 # Cross-platform, cloud, and sync — evaluation
 
-Status: **evaluation only — no backend built yet.** This document decides
-what makes sense before any implementation. Decisions marked ✅ are
-recommended defaults; open questions need a user call before coding.
+Status: **decisions made (2026-12-24); implementation partial.** The
+local control plane (fleet, routing, workers, SQLite settings/secrets)
+is built and live-smoked — see `docs/CONTROL-PLANE.md`. Cloud models
+and the PWA shell are still unbuilt; sync is deferred. Decisions marked
+✅ are made; open questions need a user call before coding.
 
 ## 1. What the current code actually is
 
 - `prototype/index.html` — one desktop HTML file: main window (nav sidebar),
-  tray flyout, Alt+Space overlay. One `@media (max-width:760px)` rule hides
-  the nav. No PWA manifest, no service worker, no touch layout.
-- `prototype/backend/serve.py` — stdlib Python bridge on `:8903`, proxies
-  `/v1/chat/completions` to a local `llama-server` router (`:9931`), plus
-  `settings`/`state` SQLite, HF downloads, supervisor (`tools/service.py`).
-- Docs target a **WinUI 3 / C#** native app (`docs/ARCHITECTURE.md`). Phones
-  were planned as **workers only** (`docs/PLAN.md`, PocketFleet
-  `pocketfleet/workers/phone_worker.py`).
+  tray flyout, Quick chat overlay (taskbar button), 13-section admin
+  console. No PWA manifest, no service worker, no touch layout yet.
+- `prototype/backend/serve.py` — stdlib Python bridge on `:8903`, now the
+  **control plane** (`docs/CONTROL-PLANE.md`): proxies `/api/*` to a local
+  `llama-server` router (`:9931`), owns the fleet registry, routing
+  decisions, worker/task board, audit, and SQLite `state.db` (settings,
+  secrets, audit). HF downloads included; supervisor (`tools/service.py`).
+- Docs target a **WinUI 3 / C#** native app (`docs/ARCHITECTURE.md`, built
+  in `app/`). Phones are **workers only** (implemented:
+  `prototype/backend/worker.py`).
 
 ## 2. Mobile / tablet: what actually makes sense
 
@@ -106,8 +110,9 @@ the "big model" role there, same as the Low tier.
 3. **Cloud keys: SQLite `secrets` table on the bridge** (Settings UI,
    server-side only). Not environment variables.
 
-Implementation state (2026-12-24): prototype rolled back to the
-tray/desktop-only baseline (`d6d02dc`). Nothing below is implemented
-yet — (a) bridge cloud proxy + catalog, (b) responsive PWA shell, and
-(c) account sync (deferred) are all future work, in that order. The
-decisions above stand; the code does not yet.
+Implementation state (2026-12-24): the prototype was rolled back to the
+tray/desktop-only baseline (`d6d02dc`), then the control plane was built
+on top of it (fleet/routing/workers/SQLite — `docs/CONTROL-PLANE.md`).
+Still unbuilt: (a) bridge cloud proxy + catalog, (b) responsive PWA
+shell, (c) account sync (deferred). Order unchanged. The decisions above
+stand; the local-control-plane part is now code, cloud/PWA are not.
