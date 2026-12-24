@@ -127,6 +127,33 @@ public sealed class Settings
     public string ProtectedServerApiKey { get; set; } = "";
 
     /// <summary>
+    /// Cloud models (models.dev) enabled? Default off, matching the bridge's
+    /// <c>allowCloud</c> default. When off, <c>Aetherin.Engine.CloudCatalog</c>
+    /// requests are refused before any key is read — the "private never
+    /// selects cloud" rule (PLAN.md definition of done) is enforced here and
+    /// in the proxy, not just in the UI.
+    /// </summary>
+    public bool AllowCloud { get; set; }
+
+    /// <summary>
+    /// Per-provider cloud API keys (models.dev provider id → key). Never
+    /// serialized in plaintext: <see cref="Save"/> writes them to
+    /// <see cref="ProtectedCloudKeys"/> through DPAPI (bound to this user on
+    /// this machine), same door as the HF token and server API key.
+    /// </summary>
+    [JsonIgnore]
+    public Dictionary<string, string> CloudKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// DPAPI-protected form of <see cref="CloudKeys"/> — the only
+    /// representation ever written to settings.json. Maps provider id →
+    /// protected blob; restored (best-effort, empty on any failure) by
+    /// <see cref="RestoreSecrets"/>. Not for direct use.
+    /// </summary>
+    [JsonPropertyName("ProtectedCloudKeys")]
+    public Dictionary<string, string> ProtectedCloudKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Seconds of idleness after which the llama server unloads the model from
     /// memory: 300 (5 min, the default), 900 (15 min), 3600 (1 hour), or -1
     /// (never). Five minutes is conservative by default so trying several
@@ -325,6 +352,32 @@ public sealed class Settings
                 if (plaintext.Length > 0)
                     s.ServerApiKey = plaintext;
             }
+
+            // Cloud provider keys: DPAPI-protected map (provider id -> blob).
+            // Plaintext "CloudKeys" predates DPAPI protection; adopted only
+            // when no protected form exists for that provider.
+            if (root.TryGetProperty("CloudKeys", out var legacyKeys) &&
+                legacyKeys.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in legacyKeys.EnumerateObject())
+                {
+                    var plaintext = entry.Value.ValueKind == JsonValueKind.String ? entry.Value.GetString() ?? "" : "";
+                    if (plaintext.Length > 0 && !s.ProtectedCloudKeys.ContainsKey(entry.Name))
+                        s.CloudKeys[entry.Name] = plaintext;
+                }
+            }
+            if (root.TryGetProperty("ProtectedCloudKeys", out var protectedKeys) &&
+                protectedKeys.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in protectedKeys.EnumerateObject())
+                {
+                    var plaintext = entry.Value.ValueKind == JsonValueKind.String
+                        ? Common.SecretProtector.Unprotect(entry.Value.GetString())
+                        : "";
+                    if (plaintext.Length > 0)
+                        s.CloudKeys[entry.Name] = plaintext;
+                }
+            }
     }
 
     /// <summary>
@@ -339,6 +392,10 @@ public sealed class Settings
         {
             ProtectedHuggingFaceToken = Common.SecretProtector.Protect(HuggingFaceToken);
             ProtectedServerApiKey = Common.SecretProtector.Protect(ServerApiKey);
+            ProtectedCloudKeys = CloudKeys.ToDictionary(
+                kv => kv.Key,
+                kv => Common.SecretProtector.Protect(kv.Value),
+                StringComparer.OrdinalIgnoreCase);
             // The three collections below are shared BY REFERENCE with
             // background readers/writers (LlamaManager's INI renderer and
             // folder scan, the draft-head poller — see

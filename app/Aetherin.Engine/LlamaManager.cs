@@ -4408,6 +4408,33 @@ public sealed class LlamaManager
     }
 
     /// <summary>
+    /// LLM routing classifier: asks the loaded router model to classify a
+    /// prompt as CODE, CHAT, or GENERAL (see <see cref="Router"/>). Returns
+    /// null on any failure — server down, non-OK response, malformed JSON —
+    /// so <see cref="Router.RouteAsync"/> falls back to the heuristic, exactly
+    /// like the prototype's <c>classifyRoute</c>. Bounded to 30 s.
+    /// </summary>
+    public async Task<string?> ClassifyAsync(string prompt, string routerModelId, CancellationToken cancel = default)
+    {
+        if (ServerStatus != ServerState.Running) return null;
+        try
+        {
+            using var budget = WithTimeout(TimeSpan.FromSeconds(30), cancel);
+            var body = Router.BuildClassifierBody(routerModelId, prompt);
+            using var req = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/chat/completions", UriKind.Relative))
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            };
+            using var resp = await _http.SendAsync(req, budget.Token);
+            if (!resp.IsSuccessStatusCode) return null;
+            var text = await resp.Content.ReadAsStringAsync(budget.Token);
+            return Router.ParseClassifierLabel(text);
+        }
+        catch (OperationCanceledException) { return null; }
+        catch (HttpRequestException) { return null; }
+    }
+
+    /// <summary>
     /// Builds a <c>{"model":…}</c> request body (optionally with
     /// <c>ctx_size</c>), JSON-escaping the id. Model ids originate in remote
     /// payloads (Hub search, the catalog, an adopted server's <c>/models</c>),
