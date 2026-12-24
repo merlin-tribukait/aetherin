@@ -114,6 +114,22 @@ python3 prototype/backend/serve.py --no-start-llama --port 8903
 </table>
 <p>One in-memory state object drives all three: loading, stopping, downloading
 and tier switching in one surface are reflected in the others immediately.</p>
+<p>Fourth surface, opened from the taskbar <strong>Console</strong> button: a full-screen
+management console (13 sections: Overview, Home / Status, Chat, Models,
+Hub &amp; Downloads, Service, Fleet &amp; Devices, Routing, Tasks &amp; Workers,
+Profiles &amp; Benchmarks, Users &amp; Roles, Settings, Audit log) in the
+docs-site shell — fixed 264px sidebar with a filter, sticky breadcrumb
+topbar, centered 1024px content, off-canvas sidebar at ≤900px. It is a
+view over the app, not a second store: Home/Chat/Models/Hub mirror the
+main window's views and share its state, threads, routing and download
+flows; the rest (Fleet, Routing, Tasks, Profiles) are console-only
+surfaces, honest about what is still un-wired (PocketFleet backend work,
+alerts instead of fake data). It reuses the same state,
+<code>loadModel</code>/<code>unloadModel</code>, <code>refreshModels</code> and the demo/live split; roles
+(admin/operator/viewer) are a local demo gate only, not authentication,
+and the audit log persists locally in <code>localStorage</code>
+(<code>aetherin.console.v1</code>). A standalone fake-data preview lives at
+<code>prototype/dummy.html</code> (no backend, resets on reload).</p>
 <h2 id="how-it-behaves-demo-mode-no-backend">How it behaves (demo mode, no backend)</h2>
 <p>When served without the bridge (e.g., GitHub Pages or plain HTTP server), the
 prototype runs in demo mode:</p>
