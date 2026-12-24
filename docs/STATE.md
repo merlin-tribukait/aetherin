@@ -96,3 +96,7 @@ improved from a truthful baseline instead of memory.
 - Should the phone-worker Python scripts live here or in PocketFleet?
 - Which tier is the minimum supported target for v1.0 (see `SYSTEM-TIERS.md`)?
 - Resolved: the docs site is published on GitHub Pages (`gh-pages` branch).
+- Resolved 2026-12-24: cross-platform calls — responsive PWA as the mobile
+  surface, sync deferred, cloud keys in SQLite `secrets` (see
+  `docs/CROSS-PLATFORM.md` §6). The native app (`app/`) is parked; current
+  work is prototyping the PWA shell and cloud models only.

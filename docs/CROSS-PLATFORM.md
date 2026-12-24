@@ -97,15 +97,15 @@ Enough for an account/sync service + static hosting of the web shell.
 **Not** enough for local inference hosting (no GPU) — cloud models cover
 the "big model" role there, same as the Low tier.
 
-## 6. Decision needed before implementation
+## 6. Decisions (2026-12-24)
 
-1. **Mobile surface:** responsive web shell (PWA) — recommended — or native
-   iOS/Android? (Native = new project, new team cost.)
-2. **Account sync:** build the small server service now, or defer sync and
-   ship cloud + responsive first?
-3. **Cloud keys:** SQLite `secrets` table on the bridge (recommended) or
-   environment variables only?
+1. **Mobile surface: responsive web shell (PWA).** Decided. No native
+   iOS/Android app; the WinUI app stays Windows-only.
+2. **Account sync: deferred.** No account/sync service. Local-only until
+   explicitly reopened. Cloud + responsive PWA proceed without sync.
+3. **Cloud keys: SQLite `secrets` table on the bridge** (Settings UI,
+   server-side only). Not environment variables.
 
-Once approved, implementation order: (a) bridge cloud proxy + catalog,
-(b) responsive shell, (c) account sync service. No backend code lands
-before these calls are made.
+Implementation state: (a) bridge cloud proxy + catalog — done; (b)
+responsive shell — done (bottom nav ≤760px, PWA manifest + service
+worker). (c) account sync — deferred indefinitely.
