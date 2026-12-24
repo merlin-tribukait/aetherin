@@ -24,7 +24,12 @@ flowchart TB
         Router["llama-server router mode<br/>--models-preset · --models-max · margin"]
         Ext["Strata / OpenVINO / other<br/>OpenAI-compatible servers"]
     end
-    Remote["LAN peers · cloud APIs"]
+    Remote["LAN peers · cloud APIs (models.dev)"]
+    subgraph Web["Web shell (PWA, responsive)"]
+        WebChat["Chat · Models · Settings"]
+    end
+    Web --> Remote
+    Web --> Router
     Pages --> Fleet
     Pages --> Routing
     Pages --> Catalog
@@ -92,6 +97,8 @@ Aetherin/
 | Multi-model serving, tools, multimodal | llama.cpp | Router mode + server features |
 | Backend pool, policies, privacy, audit | PocketFleet | Port `backends.py`, `planner.py`, `server.py` logic to C# |
 | Phone workers, batch | PocketFleet | Keep the HTTP protocol; phone script stays Python |
+| Cloud models | models.dev | OpenAI-compatible proxy in the bridge; keys in SQLite `secrets` (server-side only) |
+| Web shell (mobile/tablet) | Prototype HTML | Responsive PWA; chat over cloud/LAN, no on-device inference |
 | Memory overflow, expert pool | Strata (reference) | Use llama.cpp flags via the planner; do not copy the engine |
 | Smart routing | Orchestrator | Port the classifier and conservative rules |
 

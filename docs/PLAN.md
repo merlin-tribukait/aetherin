@@ -25,6 +25,7 @@ flowchart LR
 | **A. App shell** | Llama-Windows UI as the base; detect the best llama.cpp build (CUDA for NVIDIA, Vulkan fallback, SYCL for Intel, CPU last) and validate it with a tiny load; direct Hugging Face downloads into the shared cache | 2-3 weeks |
 | **B. Fleet + mobile** | LAN desktops as OpenAI backends; phones as task workers (register/lease/result), not chat backends; policy routing, privacy classes, audit | 3-4 weeks MVP, 6-8 solid |
 | **C. Big models** | Planner over llama.cpp's own mechanisms (`--fit`, `-ncmoe`, mmap streaming, KV quantization, context presets); Strata used as reference, not copied | 1-2 weeks |
+| **D. Cloud + web shell** | models.dev catalog (330 providers, OpenAI-compatible proxy in the bridge), `allow_cloud` enforcement, responsive PWA shell for phone/tablet chat | 2-3 weeks |
 
 Honest limits:
 
@@ -44,10 +45,14 @@ Honest limits:
 | **v0.4 "Workers"** | Task board, phone workers, batch jobs | 3-4 weeks |
 | **v0.5 "Daily driver"** | Memory management, UI polish, benchmarks, profiles | 2 weeks |
 | **v1.0 "Release"** | Packaging (MSIX), extensibility, docs, release | 2-3 weeks |
-| **Total** | | **~10-14 weeks** part-time |
+| **v1.1 "Cross-platform"** | Cloud models (models.dev), responsive web shell, account sync service | 3-4 weeks |
+| **Total** | | **~13-18 weeks** part-time |
 
 Critical path: base repo -> builds -> architecture -> engine -> fleet ->
 proxy -> routing -> release. UI work and fleet work can run in parallel.
+Cross-platform/cloud (v1.1) depends on the bridge proxy only, so it can
+start in parallel with the native shell. See `docs/CROSS-PLATFORM.md` for
+the evaluation and open decisions.
 
 ## v1.0 scope
 
