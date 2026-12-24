@@ -3,7 +3,7 @@
 ## Project Overview
 
 Aetherin is a **local-first LLM desktop app**: a WinUI 3 / C# shell wrapping
-`llama.cpp` router mode (see `docs/ARCHITECTURE.md` and `docs/STATE.md`).
+`llama.cpp` router mode (design spec: `docs/DESIGN.md`, `docs/UI.md`).
 The native app lives in `app/` (single repo since 2026-12-24, moved from the
 `app-shell` sibling fork and renamed `LlamaApp.*` → `Aetherin.*`). License: MIT.
 
@@ -151,9 +151,8 @@ python3 -m py_compile prototype/backend/serve.py
 | `prototype/index.html` | Prototype UI — state, views, chat, routing, flyout, overlay |
 | `prototype/backend/serve.py` | Bridge: static serving, `/api/*` proxy, HF downloads, llama auto-start |
 | `tools/build_docs.py` | Docs-site generator (entry point for publishing) |
-| `docs/STATE.md` | Truth about what exists now — read before planning anything |
-| `docs/PROTOTYPE.md` | Prototype behaviour spec (demo vs live) |
-| `docs/ARCHITECTURE.md` | Target native app structure (planned C#/WinUI, not code yet) |
+| `docs/DESIGN.md` | Design spec — tokens, components, layout, states (target, not status) |
+| `docs/UI.md` | Screen-by-screen design spec |
 | `docs/SYSTEM-TIERS.md` | Low/Medium/High hardware tiers — source for `TIERS` in JS |
 | `memory/memory.py` | Project memory DB CLI (SQLite, `memory.db`) |
 | `README.md` | Project entry point; layout is the map |
