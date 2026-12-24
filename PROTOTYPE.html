@@ -169,7 +169,9 @@ prototype runs in demo mode:</p>
 <ol>
 <li>Integrate OS tray icon and system service (for true desktop app behavior).</li>
 <li>Replace the <code>localStorage</code> persistence with SQLite for settings and loaded
-   model state (threads/history already persist locally).</li>
+   model state (threads/history already persist locally). (Reverted from
+   the prototype on 2026-12-24 along with the cloud/PWA work — decisions
+   recorded in <code>docs/CROSS-PLATFORM.md</code> §6, implementation is future work.)</li>
 <li>Add a real WinUI/C# app shell (see <code>docs/ARCHITECTURE.md</code>).</li>
 </ol>
   </main>

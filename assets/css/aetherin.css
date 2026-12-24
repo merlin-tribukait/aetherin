@@ -27,26 +27,24 @@
 }
 
 :root {
-  /* Aetherin identity: synced from refs/design/DESIGN-Collection/04-Aetherin/
-     06_design_tokens/brand_tokens.css (--aetherin-*). The --ax-* names below
-     are the project aliases; do not drift them from the canonical values. */
+  /* Aetherin identity: the master crest's cyan -> violet signal palette */
   --ax-accent: #38E8FF;
   --ax-accent-hover: #73C8FF;
   --ax-accent-glow: rgba(56, 232, 255, 0.25);
   --ax-accent-subtle: rgba(56, 232, 255, 0.1);
   --ax-accent-2: #8B6BFF;
-  --ax-bg: #04060C;
-  --ax-bg-subtle: #0A101D;
-  --ax-surface-1: #0F1829;
-  --ax-surface-2: #1C2A44;
-  --ax-surface-3: #1C2A44;
-  --ax-border-subdued: #1C2A44;
-  --ax-border: #1C2A44;
-  --ax-border-strong: #2A3D63;
-  --ax-text-1: #E8EEFA;
-  --ax-text-2: #8A97B3;
-  --ax-text-3: #5A6A8C;
-  --ax-text-inverse: #04060C;
+  --ax-bg: #0B0D0E;
+  --ax-bg-subtle: #0F1214;
+  --ax-surface-1: #14171A;
+  --ax-surface-2: #1B2024;
+  --ax-surface-3: #242B30;
+  --ax-border-subdued: #1E2429;
+  --ax-border: #2A333C;
+  --ax-border-strong: #404D59;
+  --ax-text-1: #F4F5F6;
+  --ax-text-2: #8E98A3;
+  --ax-text-3: #58636E;
+  --ax-text-inverse: #0B0D0E;
   --ax-success: #10B981;
   --ax-warning: #F59E0B;
   --ax-danger: #EF4444;
