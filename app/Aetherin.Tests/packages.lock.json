@@ -181,13 +181,15 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "llamaapp": {
+      "aetherin": {
         "type": "Project",
         "dependencies": {
+          "Aetherin.Common": "[1.0.0, )",
+          "Aetherin.Engine": "[1.0.0, )",
+          "Aetherin.Fleet": "[1.0.0, )",
+          "Aetherin.HuggingFace": "[1.0.0, )",
+          "Aetherin.Routing": "[1.0.0, )",
           "H.NotifyIcon": "[2.4.1, )",
-          "LlamaApp.Common": "[1.0.0, )",
-          "LlamaApp.HuggingFace": "[1.0.0, )",
-          "LlamaApp.LlamaCpp": "[1.0.0, )",
           "Microsoft.Web.WebView2": "[1.0.4258.31, )",
           "Microsoft.Windows.SDK.BuildTools": "[10.0.28000.2705, )",
           "Microsoft.WindowsAppSDK.Foundation": "[2.3.12, )",
@@ -195,22 +197,35 @@
           "Microsoft.WindowsAppSDK.WinUI": "[2.3.9, )"
         }
       },
-      "llamaapp.common": {
+      "aetherin.common": {
         "type": "Project",
         "dependencies": {
           "System.Security.Cryptography.ProtectedData": "[10.0.12, )"
         }
       },
-      "llamaapp.huggingface": {
+      "aetherin.engine": {
         "type": "Project",
         "dependencies": {
-          "LlamaApp.Common": "[1.0.0, )"
+          "Aetherin.Common": "[1.0.0, )"
         }
       },
-      "llamaapp.llamacpp": {
+      "aetherin.fleet": {
         "type": "Project",
         "dependencies": {
-          "LlamaApp.Common": "[1.0.0, )"
+          "Aetherin.Common": "[1.0.0, )"
+        }
+      },
+      "aetherin.huggingface": {
+        "type": "Project",
+        "dependencies": {
+          "Aetherin.Common": "[1.0.0, )"
+        }
+      },
+      "aetherin.routing": {
+        "type": "Project",
+        "dependencies": {
+          "Aetherin.Engine": "[1.0.0, )",
+          "Aetherin.Fleet": "[1.0.0, )"
         }
       }
     },

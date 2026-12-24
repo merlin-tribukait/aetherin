@@ -1,4 +1,6 @@
-﻿namespace Aetherin.Views;
+﻿using System.Globalization;
+
+namespace Aetherin.Views;
 
 /// <summary>
 /// Pure presentation helpers for Hub search-result rows: compact count
@@ -16,11 +18,11 @@ public static class HubRowPresentation
     /// </summary>
     public static string FormatCount(long n) => n switch
     {
-        >= 1_000_000_000 => $"{n / 1_000_000_000.0:0.#}B",
-        >= 1_000_000 => $"{n / 1_000_000.0:0.#}M",
-        >= 10_000 => $"{n / 1_000.0:0}K",
-        >= 1_000 => $"{n / 1_000.0:0.#}K",
-        _ => n.ToString(),
+        >= 1_000_000_000 => string.Create(CultureInfo.InvariantCulture, $"{n / 1_000_000_000.0:0.#}B"),
+        >= 1_000_000 => string.Create(CultureInfo.InvariantCulture, $"{n / 1_000_000.0:0.#}M"),
+        >= 10_000 => string.Create(CultureInfo.InvariantCulture, $"{n / 1_000.0:0}K"),
+        >= 1_000 => string.Create(CultureInfo.InvariantCulture, $"{n / 1_000.0:0.#}K"),
+        _ => n.ToString(CultureInfo.InvariantCulture),
     };
 
     /// <summary>

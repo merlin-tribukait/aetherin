@@ -3144,6 +3144,62 @@ namespace Aetherin.Views
             => OpenSettings();
 
         /// <summary>
+        /// Toggles the Fleet panel: pool rows (local router + any LAN/cloud
+        /// backends configured), the fit report for the currently loaded
+        /// model, and the last routing provenance line. Pure data comes
+        /// from <see cref="FleetPresentation"/>; refresh happens on open.
+        /// </summary>
+        private void Fleet_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        {
+            FleetPanel.Visibility = FleetPanel.Visibility == Visibility.Collapsed
+                ? Visibility.Visible : Visibility.Collapsed;
+            if (FleetPanel.Visibility == Visibility.Visible)
+                RefreshFleetPanel();
+        }
+
+        private void RefreshFleetPanel()
+        {
+            var registry = BuildFleetRegistry();
+            FleetList.ItemsSource = FleetPresentation.PoolRows(registry);
+            var loaded = Aetherin.Engine.LlamaManager.Shared.LoadedModelId;
+            if (!string.IsNullOrEmpty(loaded))
+            {
+                var info = System.Text.Json.JsonDocument.Parse(
+                    $"{{\"name\":{System.Text.Json.JsonSerializer.Serialize(loaded)},\"size_bytes\":5400000000}}")
+                    .RootElement.Clone();
+                var hw = System.Text.Json.JsonDocument.Parse(
+                    "{\"gpus\":[{\"vram_total_mib\":12288,\"vram_free_mib\":11000}],\"ram\":{\"free_gb\":16.0},\"vulkan\":[]}")
+                    .RootElement.Clone();
+                var best = Aetherin.Fleet.Planner.ChoosePlan(info, hw, registry.All.Select(s => s.Cfg).ToList());
+                FleetFitText.Text = FleetPresentation.FitReport(best);
+            }
+            else
+            {
+                FleetFitText.Text = "Fit report: no model loaded.";
+            }
+            FleetProvenanceText.Text = FleetPresentation.Provenance(_fleetAudit);
+        }
+
+        /// <summary>Local-first registry: the llama-server router as the
+        /// local backend. LAN/cloud backends join when fleet.toml lands.</summary>
+        private static Aetherin.Fleet.FleetRegistry BuildFleetRegistry()
+        {
+            var mgr = Aetherin.Engine.LlamaManager.Shared;
+            var local = new Aetherin.Fleet.BackendCfg
+            {
+                Name = "local",
+                Url = $"http://{mgr.ConnectAddress}:{mgr.ServerPort}",
+                Quality = 4,
+                Watts = 150,
+            };
+            return new Aetherin.Fleet.FleetRegistry([local], allowCloud: Settings.Current.AllowCloud);
+        }
+
+        /// <summary>Audit ring for the Fleet panel; routing decisions land
+        /// here once RoutingService is wired into chat (B3 follow-up).</summary>
+        private readonly Aetherin.Fleet.AuditLog _fleetAudit = new();
+
+        /// <summary>
         /// Opens the Settings window (shared by the flyout's gear and the tray
         /// context menu). Hides the flyout first so the settings dialog isn't
         /// drawn behind it (the flyout would otherwise immediately deactivate

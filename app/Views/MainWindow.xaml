@@ -1003,6 +1003,17 @@
                                  VerticalAlignment="Bottom" />
                     </Grid>
                 </Button>
+                <Button Click="Fleet_Click"
+                        Padding="6"
+                        MinWidth="0" MinHeight="0"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AutomationProperties.Name="Fleet"
+                        ToolTipService.ToolTip="Fleet (backend pool)">
+                    <FontIcon Glyph="&#xEBC3;"
+                              FontSize="14" />
+                </Button>
                 <Button Click="Settings_Click"
                         Padding="6"
                         MinWidth="0" MinHeight="0"
@@ -1447,6 +1458,62 @@
                           Opacity="0.7" />
             </Button>
         </StackPanel>
+
+        <!-- ============ Fleet panel (B3) ============
+             Collapsed by default; shown by the Fleet button in the brand
+             header. Pool rows, fit report, and the last routing provenance
+             line — all from FleetPresentation (pure, unit-tested). -->
+        <Border Grid.Row="5"
+                x:Name="FleetPanel"
+                Margin="16,0,16,10"
+                Padding="12"
+                CornerRadius="6"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Visibility="Collapsed">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Fleet"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+                <ListView x:Name="FleetList"
+                          SelectionMode="None"
+                          IsItemClickEnabled="False">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Status}"
+                                           FontSize="11"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Name}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Load}"
+                                           FontSize="11"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,8,0" />
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding Model}"
+                                           FontSize="11"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock x:Name="FleetFitText"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="FleetProvenanceText"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+        </Border>
 
     </Grid>
     </UserControl>

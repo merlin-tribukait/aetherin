@@ -1,4 +1,6 @@
-﻿namespace Aetherin.Views
+﻿using System.Globalization;
+
+namespace Aetherin.Views
 {
     /// <summary>
     /// Pure formatting/speed helpers for the download-progress detail line —
@@ -16,10 +18,10 @@
         /// </summary>
         public static string FormatBytes(double bytes)
         {
-            if (bytes >= 1_000_000_000_000) return $"{bytes / 1_000_000_000_000.0:0.#} TB";
-            if (bytes >= 1_000_000_000) return $"{bytes / 1_000_000_000.0:0.#} GB";
-            if (bytes >= 1_000_000) return $"{bytes / 1_000_000.0:0} MB";
-            if (bytes >= 1_000) return $"{bytes / 1_000.0:0} KB";
+            if (bytes >= 1_000_000_000_000) return string.Create(CultureInfo.InvariantCulture, $"{bytes / 1_000_000_000_000.0:0.#} TB");
+            if (bytes >= 1_000_000_000) return string.Create(CultureInfo.InvariantCulture, $"{bytes / 1_000_000_000.0:0.#} GB");
+            if (bytes >= 1_000_000) return string.Create(CultureInfo.InvariantCulture, $"{bytes / 1_000_000.0:0} MB");
+            if (bytes >= 1_000) return string.Create(CultureInfo.InvariantCulture, $"{bytes / 1_000.0:0} KB");
             return $"{(long)bytes} B";
         }
 

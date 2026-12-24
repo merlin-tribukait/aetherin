@@ -44,6 +44,7 @@
                           SetPlatform="Platform=$(Platform)"
                           AdditionalProperties="WindowsAppSdkBootstrapInitialize=false;WindowsAppSdkDeploymentManagerInitialize=false;WindowsAppSdkUndockedRegFreeWinRTInitialize=false;WindowsAppSdkCompatibilityInitialize=false" />
         <ProjectReference Include="..\Aetherin.HuggingFace\Aetherin.HuggingFace.csproj" />
+        <ProjectReference Include="..\Aetherin.Fleet\Aetherin.Fleet.csproj" />
     </ItemGroup>
 
 </Project>
