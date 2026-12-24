@@ -102,6 +102,15 @@ def _catalog_fetch():
         conn.commit()
     return data
 
+# Providers whose models.dev entry has no explicit `api` but serve the
+# OpenAI-compatible chat endpoint at the canonical host. Verified against
+# the provider docs; keep this small and explicit rather than guessing.
+OPENAI_COMPAT_FALLBACK = {
+    "mistral": "https://api.mistral.ai/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
+
 def cloud_providers():
     """Return usable (OpenAI-compatible) providers from the cached catalog."""
     data = _catalog_fetch()
@@ -109,7 +118,9 @@ def cloud_providers():
     for pid, p in sorted(data.items()):
         api = p.get("api")
         if not api or not api.startswith("http"):
-            continue  # SDK-only providers (Anthropic, Google, ...) need adapters
+            api = OPENAI_COMPAT_FALLBACK.get(pid)
+            if not api:
+                continue  # SDK-only providers (Anthropic, Google, ...) need adapters
         models = p.get("models") or {}
         out.append({"id": pid, "name": p.get("name") or pid, "api": api,
                     "env": (p.get("env") or [None])[0], "model_count": len(models),
