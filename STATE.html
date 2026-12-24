@@ -20,7 +20,7 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link active" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -80,6 +80,18 @@ SQLite persistence were prototyped and rolled back (recoverable from
 history); decisions stand in <code>docs/CROSS-PLATFORM.md</code> §6.</li>
 </ul>
 </li>
+<li><strong>Control plane prototype (2026-12-24, <code>docs/CONTROL-PLANE.md</code>)</strong>:
+    <code>prototype/backend/control_plane.py</code> ports the tested C# Fleet/Planner/
+    Router contracts to Python stdlib (26 unit tests), plus the missing
+    PocketFleet worker protocol (register/heartbeat/lease/complete) and
+    SQLite <code>state.db</code> (settings/secrets/audit). <code>serve.py</code> is now the
+    single local decision point: <code>/api/fleet</code> (backends, health, policies,
+    audit, decide, chat), <code>/api/workers</code>, <code>/api/tasks</code>, <code>/api/settings</code>,
+    <code>/api/keys</code> (presence only). Console Fleet/Tasks/Routing sections read
+    live data when the bridge is up, static demo rows otherwise. Live
+    smoke proven: decide + fleet/chat (real SSE tokens, audited), worker
+    lease/complete cycle. <code>fleet.toml</code> example at
+    <code>prototype/backend/fleet.example.toml</code>; state DB is git-ignored.</li>
 <li><code>tools/build_docs.py</code> - Markdown to static HTML using the Aetherin design.</li>
 <li><code>assets/</code> - fonts (<code>archivo</code>, <code>darkerGrotesque</code>, <code>berkeleyMono</code>), CSS,
     <code>mermaid.min.js</code> (offline diagram rendering), brand art.</li>

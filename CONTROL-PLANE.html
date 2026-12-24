@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control plane — plan &amp; prototype · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-24</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link active" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Control plane — plan &amp; prototype</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Control plane — plan &amp; prototype</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#control-plane-plan-prototype">Control plane — plan &amp; prototype</a><ul>
+<li><a href="#1-decision">1. Decision</a></li>
+<li><a href="#2-what-already-exists-parity-sources">2. What already exists (parity sources)</a></li>
+<li><a href="#3-components">3. Components</a><ul>
+<li><a href="#31-control_planepy-pure-unit-tested-no-io-except-tomllib">3.1 control_plane.py (pure, unit-tested, no I/O except tomllib)</a></li>
+<li><a href="#32-servepy-http-surface">3.2 serve.py (HTTP surface)</a></li>
+<li><a href="#33-workerpy-phonedesktop-worker-prototype">3.3 worker.py (phone/desktop worker prototype)</a></li>
+<li><a href="#34-console-frontend">3.4 Console (frontend)</a></li>
+</ul>
+</li>
+<li><a href="#4-security-boundaries">4. Security boundaries</a></li>
+<li><a href="#5-rollout-this-prototype-later">5. Rollout (this prototype → later)</a></li>
+<li><a href="#6-explicitly-not-built">6. Explicitly not built</a></li>
+<li><a href="#7-verification">7. Verification</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="control-plane-plan-prototype">Control plane — plan &amp; prototype</h1>
+<p>Status: <strong>prototype in progress</strong> (2026-12-24). The bridge
+(<code>prototype/backend/serve.py</code>) is promoted from dumb proxy to the single
+local decision point. Web console and WinUI shell stay thin clients.</p>
+<h2 id="1-decision">1. Decision</h2>
+<p>One process owns the pool <strong>on the machine</strong>. Clients never decide where a
+prompt goes; they ask the control plane. No public website manages LAN
+devices — that would expose inference endpoints and API keys to the
+internet, and per-token orchestration cannot afford a website round-trip.</p>
+<pre><code>WinUI shell / web console (thin clients, same state)
+        │ HTTP :8903, loopback only, no auth
+        ▼
+Control plane (prototype/backend/serve.py + control_plane.py)
+  · fleet.toml registry (backends, policies, allow_cloud)
+  · routing: forced keywords → LLM classifier → heuristic → backend pick
+  · fit planner (gpu_full / dual / expert / stream / remote / cloud)
+  · worker registry + task lease board
+  · audit log · settings · secrets (SQLite, server-side only)
+        │ OpenAI-compatible HTTP
+        ▼
+llama-server router :9931 · LAN peers · cloud APIs · phone workers
+</code></pre>
+<p>Every backend speaks OpenAI HTTP (<code>/v1/chat/completions</code>). Local
+llama-server, a LAN peer, a models.dev provider, and a worker are
+interchangeable cells of one pool (<code>BackendCfg</code> in
+<code>app/Aetherin.Fleet/Fleet.cs</code> is the parity target).</p>
+<h2 id="2-what-already-exists-parity-sources">2. What already exists (parity sources)</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Source</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend pool, policies, utility scoring</td>
+<td><code>app/Aetherin.Fleet/Fleet.cs</code></td>
+<td>✅ tested, <strong>not wired into shell</strong></td>
+</tr>
+<tr>
+<td>Fit planner</td>
+<td><code>app/Aetherin.Fleet/Planner.cs</code></td>
+<td>✅ tested, <strong>not wired</strong></td>
+</tr>
+<tr>
+<td>Big-vs-router decision</td>
+<td><code>app/Aetherin.Engine/Router.cs</code></td>
+<td>✅ golden-tested</td>
+</tr>
+<tr>
+<td>Backend pick + audit</td>
+<td><code>app/Aetherin.Routing/RoutingService.cs</code></td>
+<td>✅ tested, <strong>not wired</strong></td>
+</tr>
+<tr>
+<td>Audit ring (1000)</td>
+<td><code>app/Aetherin.Fleet/AuditLog.cs</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Bridge proxy + downloads</td>
+<td><code>prototype/backend/serve.py</code></td>
+<td>✅ live-proven</td>
+</tr>
+<tr>
+<td>Worker register/lease/heartbeat</td>
+<td>PocketFleet protocol</td>
+<td>❌ <strong>not implemented anywhere</strong></td>
+</tr>
+</tbody>
+</table>
+<p>This prototype ports the tested C# contracts to Python stdlib so the web
+console can use them today, and adds the missing worker protocol. The C#
+projects remain the long-term home; Python and C# must agree on policy
+weights, keyword lists, and audit shape (golden tests in both).</p>
+<h2 id="3-components">3. Components</h2>
+<h3 id="31-control_planepy-pure-unit-tested-no-io-except-tomllib">3.1 <code>control_plane.py</code> (pure, unit-tested, no I/O except <code>tomllib</code>)</h3>
+<ul>
+<li><code>PROFILES</code> / <code>DEFAULT_SPEED</code> / <code>POLICIES</code> — exact port of <code>Fleet.cs</code>.</li>
+<li><code>BackendCfg</code> / <code>BackendState</code> — immutable config + mutable runtime state.</li>
+<li><code>FleetRegistry</code> — <code>candidates(policy)</code>, <code>pick(policy)</code>, <code>rank(policy)</code>,
+  <code>check()</code> (HTTP <code>/health</code> probe). Cloud excluded unless <code>allow_cloud</code>
+  and policy ≠ <code>private</code>; falls back to local-only on empty pool.</li>
+<li><code>Planner.candidates(info, hw, backends, allow_cloud)</code> → plans with
+  llama.cpp flags (<code>-ngl 99 --fit on</code>, <code>-ts</code>, <code>-lm mmap</code>, …);
+  <code>choose_plan(plans, policy)</code> scores with the same PROFILES.</li>
+<li><code>Router.decide(prompt, models, settings, classifier)</code> — forced keywords,
+  then classifier delegate, then heuristic. Pure; classifier injected.</li>
+<li><code>RoutingService.decide(...)</code> — cloud pin only when <code>allow_cloud</code> and not
+  <code>private</code>; then model pick, then backend pick; every call audited.</li>
+<li><code>AuditLog</code> — ring buffer, capacity 1000, newest-first.</li>
+<li><code>WorkerRegistry</code> + <code>TaskBoard</code> — register, heartbeat (30s TTL), lease
+  (60s, renewable), complete/fail, capability match. Lease expiry is lazy
+  (checked on access), no background thread.</li>
+<li><code>Store</code> — SQLite <code>prototype/backend/state.db</code> (git-ignored): <code>settings</code>
+  JSON, <code>secrets</code> (never returned by API, presence only), <code>audit</code> rows,
+  <code>fleet_backends</code> overlay, <code>workers</code>/<code>tasks</code> persistence. <code>secrets</code> is
+  plaintext in the prototype — production must encrypt (DPAPI on Windows).</li>
+</ul>
+<h3 id="32-servepy-http-surface">3.2 <code>serve.py</code> (HTTP surface)</h3>
+<p>Existing routes untouched. New:</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/fleet</code></td>
+<td>backends + runtime state, <code>allow_cloud</code>, policy</td>
+</tr>
+<tr>
+<td><code>POST /api/fleet/reload</code></td>
+<td>re-read <code>fleet.toml</code> + SQLite overlay</td>
+</tr>
+<tr>
+<td><code>POST /api/fleet/backends</code></td>
+<td>add a backend (SQLite overlay)</td>
+</tr>
+<tr>
+<td><code>GET /api/fleet/audit?limit=</code></td>
+<td>audit rows, newest first</td>
+</tr>
+<tr>
+<td><code>POST /api/fleet/decide</code></td>
+<td>dry-run decision for a prompt (no proxying)</td>
+</tr>
+<tr>
+<td><code>POST /api/fleet/chat</code></td>
+<td>decide + stream SSE from the chosen backend; audit on completion</td>
+</tr>
+<tr>
+<td><code>GET/POST /api/workers</code>, <code>POST /api/workers/{id}/heartbeat</code></td>
+<td>worker registry</td>
+</tr>
+<tr>
+<td><code>GET/POST /api/tasks</code>, <code>POST /api/tasks/lease</code>, <code>POST /api/tasks/{id}/complete</code>, <code>POST /api/tasks/{id}/fail</code></td>
+<td>task board</td>
+</tr>
+<tr>
+<td><code>GET/POST /api/settings</code></td>
+<td>app settings (server wins when live)</td>
+</tr>
+<tr>
+<td><code>GET/POST /api/keys</code></td>
+<td>secret <strong>presence</strong> only; values never returned</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-workerpy-phonedesktop-worker-prototype">3.3 <code>worker.py</code> (phone/desktop worker prototype)</h3>
+<p>Stdlib-only: register → heartbeat loop → lease → run kind (<code>echo</code>, <code>hash</code>)
+→ complete. Proves the protocol end-to-end without a phone.</p>
+<h3 id="34-console-frontend">3.4 Console (frontend)</h3>
+<ul>
+<li><code>state.fleet</code> cache via <code>refreshFleet()</code> (live only; demo keeps static
+  cards). Fleet section renders real backends + audit rows; Tasks section
+  renders real workers/tasks with submit/register actions; Routing
+  section uses <code>/api/fleet/decide</code> + policy picker when live, local
+  <code>routeFor()</code> otherwise. Fleet chat test streams <code>/api/fleet/chat</code>.</li>
+<li>Settings dual-write: <code>localStorage</code> always; <code>POST /api/settings</code> when live.</li>
+</ul>
+<h2 id="4-security-boundaries">4. Security boundaries</h2>
+<ul>
+<li>Loopback only (<code>127.0.0.1</code>). No auth — never expose publicly.</li>
+<li><code>allow_cloud</code> defaults <strong>off</strong>; <code>private</code> policy never selects cloud
+  (test-enforced). Keys: server-side SQLite only, never in browser
+  storage, never in logs, never returned by any endpoint.</li>
+<li>Workers are trusted LAN devices only; no remote registration.</li>
+</ul>
+<h2 id="5-rollout-this-prototype-later">5. Rollout (this prototype → later)</h2>
+<ol>
+<li>✅ This prototype: control plane in Python, console wired, tests + live smoke.</li>
+<li>Wire <code>Aetherin.Fleet</code>/<code>Routing</code> into the WinUI shell (C# parity, same contracts).</li>
+<li>Cloud catalog (models.dev) behind the same <code>allow_cloud</code> gate.</li>
+<li>PWA shell over the same endpoints (decided, deferred).</li>
+<li>Sync service (deferred — see <code>docs/CROSS-PLATFORM.md</code> §6).</li>
+</ol>
+<h2 id="6-explicitly-not-built">6. Explicitly not built</h2>
+<ul>
+<li>Website/cloud-hosted control plane. Static Pages stays a viewer.</li>
+<li>A Strata engine. Strata is a reference; the planner + llama.cpp flags
+  (<code>--fit</code>, <code>-ncmoe</code>, mmap, KV quant) do the job.</li>
+<li>Native iOS/Android. Phones stay workers.</li>
+<li>Multi-user LAN serving, account sync, NPU beyond the backend abstraction.</li>
+</ul>
+<h2 id="7-verification">7. Verification</h2>
+<ul>
+<li><code>python -m unittest discover -s prototype/backend</code> — policy/pick/planner/
+  router/worker/store tests.</li>
+<li><code>python3 -m py_compile</code> both Python files; <code>node --check</code> on extracted
+  <code>&lt;script&gt;</code>.</li>
+<li>Live smoke: llama-server + bridge, <code>fleet/decide</code> + <code>fleet/chat</code>
+  (real tokens), <code>worker.py</code> lease/complete cycle, console browser smoke
+  in demo and live.</li>
+</ul>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-24</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>

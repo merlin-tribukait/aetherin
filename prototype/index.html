@@ -469,6 +469,29 @@ const TIERS = {
    proxies /api/* to the llama-server router. When served without the
    bridge (e.g. GitHub Pages) every call fails fast and the UI degrades
    to the canned demo replies, so the static embed still works. */
+// Control plane (live only): fleet backends, audit, workers, tasks. Demo
+// mode keeps the static cards below — this cache only fills when the
+// bridge answers. Same-origin /api/* via api().
+async function refreshFleet(){
+  if (!state.live) return;
+  try {
+    const f = await api("fleet", {}, 8000);
+    state.fleet.backends = f.backends || [];
+    state.fleet.allow_cloud = !!f.allow_cloud;
+    state.fleet.policy = f.policy || "auto";
+    state.fleet.warning = f.warning || "";
+    try {
+      const a = await api("fleet/audit?limit=50", {}, 8000);
+      state.fleet.audit = a.audit || [];
+    } catch {}
+    try {
+      const w = await api("workers", {}, 8000);
+      state.fleet.workers = w.workers || [];
+      const t = await api("tasks", {}, 8000);
+      state.fleet.tasks = t.tasks || [];
+    } catch {}
+  } catch { /* keep last-known cache */ }
+}
 async function api(path, opts = {}, timeoutMs = 60000){
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -487,8 +510,9 @@ const HIST_MAX = 40; // messages per thread, kept in memory + localStorage
 window.state = {
   tier:"medium", loaded:null, loadedIds:[], live:false, // loaded = primary id; loadedIds = all loaded (server is source of truth)
   threads:[], activeThreadId:null, // [{id, title, messages:[{role,content}], created, updated}]
-  settings:{ classifier:true, forcedKeywords:true, allowCloud:false, autostart:true, temperature:0.3, maxHistory:40 },
+  settings:{ classifier:true, forcedKeywords:true, allowCloud:false, autostart:true, temperature:0.3, maxHistory:40, policy:"auto" },
   hw:{}, // measured hardware (see detectHardware)
+  fleet:{ backends: [], audit: [], workers: [], tasks: [], policy: "auto", allow_cloud: false, warning: "" },
   models:[], // filled from GET /api/models; demo rows used only if server unreachable
   demoModels:[
     {id:"demo-big", name:"Qwopus 9B Coder", params:"9B · Q5_K_M", size:"5.6 GB", role:"big", badges:["Audio","Video"], progress:null},
@@ -1032,6 +1056,9 @@ function loadSettings(){
 }
 function saveSettings(){
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...state.settings, tier: state.tier })); } catch {}
+  // Server is source of truth when live; localStorage is the demo fallback.
+  if (state.live) fetch("/api/settings", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(state.settings)}).catch(() => {});
 }
 // Heuristic fallback when the LLM classifier is off or unavailable.
 function routeHeuristic(text){
@@ -1417,6 +1444,7 @@ document.addEventListener("click", e => {
   if (a){ consAction(a.dataset.consAct, a.dataset); }
   const t = e.target.closest("[data-cons-tier]"); if (t){ state.tier = t.dataset.consTier; saveSettings(); renderConsole(); syncSurfaces(); }
   const seg = e.target.closest("[data-cons-seg]"); if (seg){ consRouteMode = seg.dataset.consSeg; consAudit("routing.mode", "→ " + consRouteMode); seg.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === seg)); }
+  const pol = e.target.closest("[data-cons-policy]"); if (pol){ state.settings.policy = pol.dataset.consPolicy; saveSettings(); renderConsole(); }
 });
 document.addEventListener("input", e => {
   if (e.target.id === "consModelSearch") { consModelQuery = e.target.value; const el = e.target; renderConsole(); const n = $("#consModelSearch"); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
@@ -1472,13 +1500,53 @@ async function consAction(act, d){
   else if (act === "clear-thread") { const t = activeThread(); if (t){ t.messages = []; t.updated = Date.now(); saveThreads(); } renderConsole(); }
   else if (act === "family-dl") { if (!canOperate()) return; const f = state.families[+d.idx]; if (!f) return; f.dl = f.dl ? 0 : 1; if (f.dl) startDownload(() => f.dl, v => f.dl = v, () => { f.dl = 0; renderConsole(); }); renderConsole(); }
   else if (act === "hub-dl") { if (!canOperate()) return; const h = state.hub[+d.idx]; if (!h) return; if (h.dl){ h.dl = 0; renderConsole(); return; } h.dl = 1; renderConsole(); startRealDownload(h, v => { h.dl = v; }, () => { h.dl = 0; renderConsole(); }); }
-  else if (act === "route-test") { const r = await routeFor($("#consRouteTest")?.value || "hello"); const out = $("#consRouteOut"); if (out) out.textContent = `→ ${r.to} · ${r.via} · why: ${r.note}`; }
+  else if (act === "route-test") {
+    const out = $("#consRouteOut"); if (!out) return;
+    const promptText = $("#consRouteTest")?.value || "hello";
+    if (state.live){
+      try {
+        const r = await api("fleet/decide", {method: "POST", body: JSON.stringify({prompt: promptText, policy: state.settings.policy || "auto"})});
+        out.textContent = `→ ${r.display} · backend: ${r.backend || "—"} · ${r.via} · why: ${r.note}${r.blocked ? " · BLOCKED: " + r.blocked : ""}`;
+        await refreshFleet();
+        return;
+      } catch (e){ out.textContent = "decide failed: " + e.message; return; }
+    }
+    const r = await routeFor(promptText);
+    out.textContent = `→ ${r.to} · ${r.via} · why: ${r.note}`;
+  }
   else if (act === "toggle-classifier") { if (!canAdmin()) return; state.settings.classifier = !state.settings.classifier; saveSettings(); consAudit("routing.classifier", "→ " + state.settings.classifier); renderConsole(); }
   else if (act === "toggle-forced") { if (!canAdmin()) return; state.settings.forcedKeywords = !state.settings.forcedKeywords; saveSettings(); consAudit("routing.forcedKeywords", "→ " + state.settings.forcedKeywords); renderConsole(); }
   else if (act === "toggle-autostart") { if (!canAdmin()) return; state.settings.autostart = !state.settings.autostart; saveSettings(); consAudit("settings.autostart", "→ " + state.settings.autostart); renderConsole(); }
-  else if (act === "add-backend") { alert("Adding a backend is not wired in the prototype yet — fleet backends come from PocketFleet's backends.py port (docs/ARCHITECTURE.md)."); }
-  else if (act === "submit-task") { alert("Task submission is not wired in the prototype yet — the worker task board comes from PocketFleet (docs/ARCHITECTURE.md)."); }
-  else if (act === "register-worker") { alert("Worker registration is not wired in the prototype yet — workers join via the PocketFleet protocol (docs/ARCHITECTURE.md)."); }
+  else if (act === "add-backend") {
+    if (!state.live){ alert("Add backend needs the live bridge (control plane)."); return; }
+    const name = prompt("Backend name (e.g. lan-peer):"); if (!name) return;
+    const url = prompt("OpenAI base URL (e.g. http://192.168.1.10:8903):"); if (!url) return;
+    try {
+      await api("fleet/backends", {method: "POST", body: JSON.stringify({name, kind: "openai", url, quality: 3, tags: ["lan", "remote"]})});
+      await refreshFleet(); renderConsole();
+    } catch (e){ alert("Add backend failed: " + e.message); }
+  }
+  else if (act === "submit-task") {
+    if (!state.live){ alert("Submit task needs the live bridge (control plane)."); return; }
+    try {
+      await api("tasks", {method: "POST", body: JSON.stringify({kind: "hash", payload: {text: "aetherin"}})});
+      await refreshFleet(); renderConsole();
+    } catch (e){ alert("Submit task failed: " + e.message); }
+  }
+  else if (act === "register-worker") {
+    if (!state.live){ alert("Register worker needs the live bridge (control plane)."); return; }
+    try {
+      await api("workers", {method: "POST", body: JSON.stringify({name: "console-worker", capabilities: ["hash", "echo"]})});
+      await refreshFleet(); renderConsole();
+    } catch (e){ alert("Register worker failed: " + e.message); }
+  }
+  else if (act === "tasks-refresh") { await refreshFleet(); renderConsole(); }
+  else if (act === "fleet-reload") {
+    if (!state.live){ alert("Fleet reload needs the live bridge."); return; }
+    try { await api("fleet/reload", {method: "POST", body: "{}"}); await refreshFleet(); renderConsole(); }
+    catch (e){ alert("Fleet reload failed: " + e.message); }
+  }
+  else if (act === "fleet-probe") { await refreshFleet(); renderConsole(); }
   else if (act === "ini-editors") { alert("INI/TOML editors are not wired in the prototype yet — config files (settings.json, fleet.toml, models.user.ini) are planned in docs/ARCHITECTURE.md."); }
   else if (act === "run-bench") {
     const big = state.models.find(m => m.role === "big" && isLoaded(m));
@@ -1631,23 +1699,37 @@ function renderConsole(){
       if (line && el) line.textContent = el.textContent;
     }, 150);
   } else if (consSection === "fleet"){
+    const live = state.live && state.fleet.backends.length;
     c.innerHTML = `<h2>Fleet &amp; Devices</h2>
-      <p class="lede">Compute pool: devices, health, inflight work and watts. Cloud is off by default; the audit table records every decision.</p>
-      <div class="cards">
+      <p class="lede">Compute pool from the control plane${live ? "" : " (demo — bridge down, showing local tier estimates)"}. Cloud is off by default; the audit table records every decision.</p>
+      ${live ? `<table><thead><tr><th>Backend</th><th>Kind</th><th>URL</th><th>Health</th><th>Inflight</th><th>Speed</th><th>Watts</th><th></th></tr></thead><tbody>
+        ${state.fleet.backends.map(b => `<tr><td><b>${esc(b.name)}</b></td><td class="mono">${esc(b.kind)} · ${esc(b.plan_kind)}</td><td class="mono">${esc(b.url)}</td>
+          <td>${b.healthy === null ? '<span class="chip">unknown</span>' : b.healthy ? '<span class="chip ok">healthy</span>' : '<span class="chip warn">down</span>'}</td>
+          <td class="mono">${b.inflight}/${b.limit}</td><td class="mono">${b.speed.toFixed(1)} tok/s</td><td class="mono">${b.watts}</td>
+          <td><button class="btn sm" data-cons-act="fleet-probe">Re-probe</button></td></tr>`).join("")}
+        </tbody></table>`
+      : `<div class="cards">
         <div class="card hl"><h3>dGPU</h3><div class="big">ready</div><p>local · CUDA · ${hw.gpuName ? esc(hw.gpuName) + " · " + fmtBytes(hw.gpuTotal) + " (free " + fmtBytes(hw.gpuFree) + ")" : esc(t.gpu)}</p></div>
         <div class="card"><h3>iGPU</h3><div class="big">standby</div><p>shared memory · embeddings only</p></div>
         <div class="card"><h3>NPU</h3><div class="big">optional</div><p>present on High tier · 45+ TOPS</p></div>
         <div class="card"><h3>LAN peer</h3><div class="big">offline</div><p>add backend via form below</p></div>
-      </div>
-      <div class="panel" style="margin-top:14px"><h3>Privacy</h3>
+      </div>`}
+      <div class="panel" style="margin-top:14px"><h3>Privacy &amp; policy</h3>
         <div class="row"><span>allow_cloud</span>
         <button class="btn sm ${state.settings.allowCloud ? "primary" : ""}" data-cons-act="toggle-cloud" ${lock(canAdmin(), "allow_cloud is admin-only")}>${state.settings.allowCloud ? "on" : "off"}</button>
-        <span class="mono mut">private never selects cloud</span></div></div>
+        <span class="mono mut">private never selects cloud</span></div>
+        <div class="row" style="margin-top:10px"><span class="mut">Policy</span>
+        <div class="seg">${["auto","balanced","fast","quality","green","private","spread"].map(p =>
+          `<button data-cons-policy="${p}" class="${p === (state.fleet.policy || state.settings.policy || "auto") ? "on" : ""}">${p}</button>`).join("")}</div></div>
+        ${state.fleet.warning ? `<p class="mut mono" style="margin-top:8px">${esc(state.fleet.warning)}</p>` : ""}</div>
       <div class="panel"><h3>Audit (fleet decisions)</h3>
-        <table><thead><tr><th>Time</th><th>Decision</th><th>Backend</th><th>Reason</th></tr></thead><tbody>
-        <tr><td class="mono">just now</td><td>kept local</td><td class="mono">dGPU</td><td>model fits · allow_cloud = ${state.settings.allowCloud}</td></tr>
-        <tr><td class="mono">—</td><td>kept local</td><td class="mono">dGPU</td><td>router handled short turn</td></tr></tbody></table></div>
-      <div class="row"><button class="btn primary" data-cons-act="add-backend">Add backend</button></div>`;
+        ${state.fleet.audit.length ? `<table><thead><tr><th>Time</th><th>Requested</th><th>Backend</th><th>Model</th><th>Policy</th><th>Blocked</th></tr></thead><tbody>
+        ${state.fleet.audit.map(a => `<tr><td class="mono">${esc(new Date(a.time * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}))}</td>
+          <td>${esc(a.requested || "")}</td><td class="mono">${esc(a.backend || "—")}</td><td class="mono">${esc(a.model || "—")}</td>
+          <td class="mono">${esc(a.policy || "")}</td><td class="mono">${esc(a.blocked || "")}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="mut">No decisions yet — send a chat or run a route test.</p>`}</div>
+      <div class="row"><button class="btn primary" data-cons-act="add-backend">Add backend</button>
+      <button class="btn" data-cons-act="fleet-reload">Reload fleet.toml</button></div>`;
   } else if (consSection === "routing"){
     const big = state.models.find(m => m.role === "big") || state.models[0];
     const router = state.models.find(m => m.role === "router");
@@ -1663,19 +1745,33 @@ function renderConsole(){
       <div class="panel"><h3>Live route test</h3>
         <div class="row"><input id="consRouteTest" placeholder="Try a prompt to see where it routes…" style="flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none">
         <button class="btn primary" data-cons-act="route-test">Test route</button></div>
-        <p class="mono" id="consRouteOut" style="color:var(--ax-accent);min-height:20px"></p></div>`;
+        <p class="mono" id="consRouteOut" style="color:var(--ax-accent);min-height:20px"></p>
+        <p class="mut" style="margin-top:8px">${state.live ? "Uses the control plane (<span class='mono'>POST /api/fleet/decide</span>) — decision is audited." : "Demo: local routeFor() only."}</p></div>`;
     $("#consClassifier")?.addEventListener("change", e => { if (!canAdmin()){ renderConsole(); return; } state.settings.classifier = e.target.checked; saveSettings(); consAudit("routing.classifier", "→ " + state.settings.classifier); });
     $("#consForced")?.addEventListener("change", e => { if (!canAdmin()){ renderConsole(); return; } state.settings.forcedKeywords = e.target.checked; saveSettings(); consAudit("routing.forcedKeywords", "→ " + state.settings.forcedKeywords); });
   } else if (consSection === "tasks"){
+    const live = state.live;
     c.innerHTML = `<h2>Tasks &amp; Workers</h2>
-      <p class="lede">Worker list, task submit, lease state and attempts. Batch jobs checkpoint and resume.</p>
-      <table><thead><tr><th>Task</th><th>Worker</th><th>State</th><th>Attempts</th><th>Progress</th></tr></thead><tbody>
+      <p class="lede">Worker registry + task lease board from the control plane${live ? "" : " (demo — bridge down, showing example rows)"}. Workers register, heartbeat, lease tasks and complete them.</p>
+      ${live ? `<div class="panel"><h3>Workers</h3>
+        ${state.fleet.workers.length ? `<table><thead><tr><th>Worker</th><th>Kind</th><th>Capabilities</th><th>Online</th></tr></thead><tbody>
+          ${state.fleet.workers.map(w => `<tr><td><b>${esc(w.name)}</b> <span class="mono mut">${esc(w.id)}</span></td><td class="mono">${esc(w.kind)}</td><td class="mono">${esc(w.capabilities.join(", ") || "—")}</td>
+          <td>${w.online ? '<span class="chip ok">online</span>' : '<span class="chip warn">stale</span>'}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="mut">No workers registered yet. Run <span class="mono">python prototype/backend/worker.py</span>.</p>`}</div>
+        <div class="panel"><h3>Tasks</h3>
+        ${state.fleet.tasks.length ? `<table><thead><tr><th>Task</th><th>Kind</th><th>State</th><th>Worker</th><th>Progress</th></tr></thead><tbody>
+          ${state.fleet.tasks.map(t => `<tr><td class="mono">${esc(t.id)}</td><td class="mono">${esc(t.kind)}</td>
+          <td><span class="chip ${t.state === "done" ? "ok" : t.state === "leased" ? "warn" : ""}">${esc(t.state)}</span></td>
+          <td class="mono">${esc(t.worker || "—")}</td><td><div class="progress"><i style="width:${Math.round(t.progress || 0)}%"></i></div></td></tr>`).join("")}</tbody></table>`
+        : `<p class="mut">No tasks yet — submit one below.</p>`}</div>`
+      : `<table><thead><tr><th>Task</th><th>Worker</th><th>State</th><th>Attempts</th><th>Progress</th></tr></thead><tbody>
         <tr><td>Index repo embeddings</td><td class="mono">dGPU</td><td><span class="chip ok">running</span></td><td class="mono">1</td><td><div class="progress"><i style="width:62%"></i></div></td></tr>
         <tr><td>Benchmark Q4 vs Q5</td><td class="mono">LAN peer</td><td><span class="chip warn">leased</span></td><td class="mono">1</td><td><div class="progress"><i style="width:18%"></i></div></td></tr>
         <tr><td>Rebuild docs site</td><td class="mono">this machine</td><td><span class="chip">queued</span></td><td class="mono">0</td><td><div class="progress"><i style="width:0%"></i></div></td></tr>
-      </tbody></table>
-      <div class="row" style="margin-top:16px"><button class="btn primary" data-cons-act="submit-task">Submit task</button><button class="btn" data-cons-act="register-worker">Register worker</button></div>
-      <p class="mut" style="margin-top:10px">Worker list and task board come from PocketFleet (docs/ARCHITECTURE.md) — the buttons above say so instead of pretending.</p>`;
+      </tbody></table>`}
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-cons-act="submit-task" ${live ? "" : 'disabled title="Needs the live bridge"'}>Submit task (hash)</button>
+      <button class="btn" data-cons-act="register-worker" ${live ? "" : 'disabled title="Needs the live bridge"'}>Register worker</button>
+      <button class="btn" data-cons-act="tasks-refresh" ${live ? "" : 'disabled title="Needs the live bridge"'}>Refresh</button></div>`;
   } else if (consSection === "profiles"){
     c.innerHTML = `<h2>Profiles &amp; Benchmarks</h2>
       <p class="lede">Measured per device profile — never guessed from a tier. Run a benchmark, get a fit report for a GGUF.</p>
@@ -1782,6 +1878,7 @@ $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", min
   if (!state.threads.length){ try { createThread(); } catch {} }
   try { await detectHardware(); } catch {}
   try { await refreshModels(); } catch {}
+  try { await refreshFleet(); } catch {}
   try { renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); renderThreadList(); switchView("chat"); } catch {}
   // Restore persisted toggles that live outside settings.
   try { const ct = $("#cloudTgl"); if (ct){ ct.checked = !!state.settings.allowCloud; $("#cloudState").textContent = `allow_cloud = ${ct.checked}`; } } catch {}
