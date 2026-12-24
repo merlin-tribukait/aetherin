@@ -163,14 +163,17 @@ python3 -m py_compile prototype/backend/serve.py
 
 ## Testing & QA
 
-- **No test suite, no CI, no linter/formatter config exists.** Do not claim
-  coverage. Verification is manual and cheap:
+- **No test suite or CI exists.** Do not claim coverage. Linters: `python -m ruff`
+  (safe rules I001/UP017/F401 are clean), `npx eslint`, `semgrep`. Verification
+  is manual and cheap:
   1. `python3 -m py_compile prototype/backend/serve.py` after backend edits.
   2. Extract the inline `<script>` and run `node --check` after JS edits.
-  3. Browser smoke: static server (demo) — load/stop/chat/Hub-download all
-     work without a server; bridge (`:8903`) — real model rows, real SSE chat
-     with `tok/s` meta. Check `curl -s :8903/api/health` and `/api/models`.
+  3. Browser smoke in **both** modes — static server (demo) and bridge `:8903`
+     (live): load/stop, chat, Stop generation, history restore, Markdown
+     rendering, Hub download. Check `curl -s :8903/api/health` and `/api/models`.
   4. `python tools/build_docs.py` and open `site/index.html` after doc edits.
+  5. After every change: `git show HEAD` diff review, then republish `gh-pages`
+     (prototype + `site/`) so the live Pages build matches `main`.
 - New tests, if ever added, should exercise the demo/live split and the
   `/api/download` state machine — not re-pin incidental markup.
 

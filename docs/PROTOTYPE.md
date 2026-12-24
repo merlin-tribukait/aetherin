@@ -62,25 +62,28 @@ and tier switching in one surface are reflected in the others immediately.
 When served without the bridge (e.g., GitHub Pages or plain HTTP server), the
 prototype runs in demo mode:
 
-- **Chat** streams a canned reply and shows the routing provenance, as
-  `UI.md` requires: `routed to: big · BIG · llm-router+keyword · why: code
-  keyword matched` plus `92 tok/s · 5.4 s · CUDA · local`. The tier selects
-  the tok/s range and the "big" model from `SYSTEM-TIERS.md`.
+- **Chat** streams a canned reply (rendered as Markdown) with a ■ Stop
+  button, shows the routing provenance as `UI.md` requires, and keeps a
+  capped, persisted chat history (last 40 entries, `localStorage`) that is
+  restored on reload. The tier selects the tok/s range and the "big" model
+  from `SYSTEM-TIERS.md`.
 - **Home** switches Low / Medium / High and recomputes the recommendation,
   GPU line and tok/s expectations — the same tiers the docs define.
 - **Flyout** load/download actions animate progress and cancel; the update
   banner dismisses. Hub search filters a local list.
-- **Overlay** remembers the last prompt in the page; with no model loaded it
-  says so instead of failing silently.
+- **Overlay** shares the same chat history; with no model loaded (live mode)
+  it says so instead of failing silently.
 
 ## How it behaves (live backend)
 
 When served via the bridge with llama-server running:
 
-- **Chat** streams real replies from the local LLM via SSE (`/api/v1/chat/completions`),
-  with actual token/s metrics extracted from the `timings` chunk:
-  `67 tok/s · 202 tok · CUDA · local`. The model selection uses the actual
-  model IDs returned by the server.
+- **Chat** streams real replies from the local LLM via SSE (`/api/v1/chat/completions`)
+  with the full conversation history, renders Markdown, and supports
+  ■ Stop (aborts the stream, keeps the partial reply). Actual token/s
+  metrics come from the `timings` chunk: `67 tok/s · 202 tok · CUDA · local`.
+  The model selection uses the actual model IDs returned by the server.
+  Quant, size and VRAM estimates come from the server's `meta` / `memory.min`.
 - **Models** table shows real models discovered from llama-server (`GET /api/models`),
   with live `serverStatus` chips (unloaded/loading/loaded). Load/Stop buttons
   call `POST /api/models/load` and `POST /api/models/unload`, then refresh.
@@ -92,11 +95,13 @@ When served via the bridge with llama-server running:
 
 ## What it is not
 
-- Not a production app: no persistence, no OS tray icon, no system service
-  integration. The state resets on reload. In live backend mode, the actual
-  llama-server and bridge processes must be managed externally.
-- No Hugging Face Hub downloads yet (demo mode only). Live backend mode
-  assumes models are already present in the llama-server `--models-dir`.
+- Not a production app: no OS tray icon, no system service integration, and
+  no settings persistence. Only chat history is persisted (`localStorage`).
+  In live backend mode, the actual llama-server and bridge processes must
+  be managed externally.
+- Hugging Face downloads are wired via the bridge (`POST /api/download`).
+  Multi-file GGUFs (split shards) are refused in the UI with an explanation;
+  single-file GGUFs download into `~/.llama/models` and are then loadable.
 - Visual decisions follow `docs/DESIGN.md` and `docs/UI.md` (cyan → violet
   signal palette, `#0B0D0E` surfaces, mono provenance lines). Fidelity is
   layout-level, not pixel-level: the WinUI Mica backdrop is approximated with
@@ -107,10 +112,9 @@ When served via the bridge with llama-server running:
 
 ## Next steps
 
-1. Wire the flyout's Load/Download actions to the Hugging Face Hub (real downloads;
-   llama-server load/unload is already wired).
-2. Add actual hardware detection and measured profiles (`docs/SYSTEM-TIERS.md`)
+1. Add actual hardware detection and measured profiles (`docs/SYSTEM-TIERS.md`)
    to replace the manual tier switcher.
-3. Add persistence (SQLite or similar) for settings, loaded model state, and
-   chat history.
-4. Integrate OS tray icon and system service (for true desktop app behavior).
+2. Add persistence (SQLite or similar) for settings and loaded model state.
+   Chat history is already persisted in `localStorage`.
+3. Integrate OS tray icon and system service (for true desktop app behavior).
+4. Replace the keyword router with an LLM classifier.
