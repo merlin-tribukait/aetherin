@@ -39,7 +39,8 @@
 <ul>
 <li><a href="#prototype">Prototype</a><ul>
 <li><a href="#what-it-shows">What it shows</a></li>
-<li><a href="#how-it-behaves-no-backend">How it behaves (no backend)</a></li>
+<li><a href="#how-it-behaves-demo-mode-no-backend">How it behaves (demo mode, no backend)</a></li>
+<li><a href="#how-it-behaves-live-backend">How it behaves (live backend)</a></li>
 <li><a href="#what-it-is-not">What it is not</a></li>
 <li><a href="#next-steps">Next steps</a></li>
 </ul>
@@ -50,11 +51,15 @@
 <h1 id="prototype">Prototype</h1>
 <p><code>prototype/index.html</code> is a runnable, interactive prototype of the Aetherin
 desktop app. It is a single self-contained HTML file (plus the shared
-<code>assets/</code> fonts, CSS tokens and brand art) — no build step, no backend, no
+<code>assets/</code> fonts, CSS tokens and brand art) — no build step, no
 Live on GitHub Pages: <a href="https://merlin-tribukait.github.io/aetherin/prototype/">https://merlin-tribukait.github.io/aetherin/prototype/</a>
 (served from the <code>prototype/</code> folder of the <code>gh-pages</code> branch, alongside the
 shared <code>assets/</code> it references). Embedded below — or
 <a href="https://merlin-tribukait.github.io/aetherin/prototype/">open it full-screen</a>.</p>
+<p><strong>Live backend mode:</strong> When served locally via the bridge (<code>prototype/backend/serve.py</code>),
+the prototype connects to a real llama-server router for model discovery, load/stop,
+and streaming chat with actual token/s metrics. The same HTML degrades gracefully
+to demo mode when the bridge is unavailable (e.g., GitHub Pages).</p>
 <div class="proto-embed">
   <iframe src="https://merlin-tribukait.github.io/aetherin/prototype/"
           title="Aetherin desktop prototype — interactive"
@@ -69,6 +74,16 @@ HTTP (the relative asset paths need a server):</p>
 <pre><code class="language-powershell">python -m http.server 8000   # from the repository root
 # then open http://127.0.0.1:8000/prototype/
 </code></pre>
+<p><strong>With live backend:</strong> Run the bridge proxy to connect to llama-server:</p>
+<pre><code class="language-powershell"># Start llama-server in router mode (discovery + load/unload control)
+llama-server --models-dir &quot;$HOME/.llama/models&quot; --models-max 2 --models-memory-margin 1024 --host 127.0.0.1 --port 9931 --ctx-size 8192 --jinja --no-ui --log-file prototype/backend/server.log
+
+# Start the bridge proxy (serves prototype + proxies /api/* to llama-server)
+python3 prototype/backend/serve.py --no-start-llama --port 8903
+# Then open http://127.0.0.1:8903/
+</code></pre>
+<p>The bridge runs on port 8903, serves <code>index.html</code> and assets, and proxies
+<code>/api/*</code> requests to llama-server on port 9931. CORS is handled transparently.</p>
 <h2 id="what-it-shows">What it shows</h2>
 <p>Three surfaces, modelled on the llama.app app (WinUI, <code>Llama-Windows</code>):</p>
 <table>
@@ -99,7 +114,9 @@ HTTP (the relative asset paths need a server):</p>
 </table>
 <p>One in-memory state object drives all three: loading, stopping, downloading
 and tier switching in one surface are reflected in the others immediately.</p>
-<h2 id="how-it-behaves-no-backend">How it behaves (no backend)</h2>
+<h2 id="how-it-behaves-demo-mode-no-backend">How it behaves (demo mode, no backend)</h2>
+<p>When served without the bridge (e.g., GitHub Pages or plain HTTP server), the
+prototype runs in demo mode:</p>
 <ul>
 <li><strong>Chat</strong> streams a canned reply and shows the routing provenance, as
   <code>UI.md</code> requires: <code>routed to: big · BIG · llm-router+keyword · why: code
@@ -112,26 +129,46 @@ and tier switching in one surface are reflected in the others immediately.</p>
 <li><strong>Overlay</strong> remembers the last prompt in the page; with no model loaded it
   says so instead of failing silently.</li>
 </ul>
+<h2 id="how-it-behaves-live-backend">How it behaves (live backend)</h2>
+<p>When served via the bridge with llama-server running:</p>
+<ul>
+<li><strong>Chat</strong> streams real replies from the local LLM via SSE (<code>/api/v1/chat/completions</code>),
+  with actual token/s metrics extracted from the <code>timings</code> chunk:
+  <code>67 tok/s · 202 tok · CUDA · local</code>. The model selection uses the actual
+  model IDs returned by the server.</li>
+<li><strong>Models</strong> table shows real models discovered from llama-server (<code>GET /api/models</code>),
+  with live <code>serverStatus</code> chips (unloaded/loading/loaded). Load/Stop buttons
+  call <code>POST /api/models/load</code> and <code>POST /api/models/unload</code>, then refresh.</li>
+<li><strong>Router mode:</strong> llama-server runs with <code>--models-dir --models-max 2 --models-memory-margin</code>,
+  exposing all GGUF models in the directory with automatic load/unload control.
+  Two models can be loaded simultaneously (e.g., a 9B coder + a 1.2B router).</li>
+<li><strong>Health check:</strong> The bridge exposes <code>/api/health</code> as a liveness probe;
+  llama-server exposes <code>/health</code> and <code>/props</code> (shows <code>"role":"router"</code>).</li>
+</ul>
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>
-<li>Not a real app: no llama.cpp server, no Hugging Face downloads, no
-  persistence, no tray icon in the OS. The state resets on reload.</li>
+<li>Not a production app: no persistence, no OS tray icon, no system service
+  integration. The state resets on reload. In live backend mode, the actual
+  llama-server and bridge processes must be managed externally.</li>
+<li>No Hugging Face Hub downloads yet (demo mode only). Live backend mode
+  assumes models are already present in the llama-server <code>--models-dir</code>.</li>
 <li>Visual decisions follow <code>docs/DESIGN.md</code> and <code>docs/UI.md</code> (cyan → violet
   signal palette, <code>#0B0D0E</code> surfaces, mono provenance lines). Fidelity is
   layout-level, not pixel-level: the WinUI Mica backdrop is approximated with
   flat surfaces and the brand gradient.</li>
-<li>Model names, sizes and speeds are the generic values from the docs, not
-  measured values for any specific machine. <code>Profiles &amp; Benchmarks</code> is the
-  surface that will eventually hold measured evidence.</li>
+<li>In demo mode, model names, sizes and speeds are the generic values from the
+  docs. In live backend mode, the actual GGUF filenames and sizes from the
+  server are used.</li>
 </ul>
 <h2 id="next-steps">Next steps</h2>
 <ol>
-<li>Wire the flyout's Load/Download actions to the llama.cpp server and the
-   Hugging Face Hub (the first milestone in <code>PLAN.md</code>).</li>
-<li>Replace the canned chat replies with a streaming WebUI host, as in
-   <code>Llama-Windows/Views/OverlayWindow.xaml</code>.</li>
-<li>Replace the tier switcher with planner-measured hardware profiles
-   (<code>docs/SYSTEM-TIERS.md</code>: tiers are recommendations, not limits).</li>
+<li>Wire the flyout's Load/Download actions to the Hugging Face Hub (real downloads;
+   llama-server load/unload is already wired).</li>
+<li>Add actual hardware detection and measured profiles (<code>docs/SYSTEM-TIERS.md</code>)
+   to replace the manual tier switcher.</li>
+<li>Add persistence (SQLite or similar) for settings, loaded model state, and
+   chat history.</li>
+<li>Integrate OS tray icon and system service (for true desktop app behavior).</li>
 </ol>
   </main>
   <footer class="footer">

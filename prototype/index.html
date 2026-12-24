@@ -337,11 +337,11 @@ window.state = {
     {name:"deepseek-r1", sizes:"7B · 14B · 32B", desc:"Reasoning-focused; thinking traces on by default.", dl:0}
   ],
   hub:[
-    {name:"mistral-7b-instruct-v0.3", meta:"7B · Q4 · 4.1 GB · GGUF", dl:0},
-    {name:"llama-3.1-8b-instruct",     meta:"8B · Q4 · 4.9 GB · GGUF", dl:0},
-    {name:"phi-4-14b",                meta:"14B · Q4 · 8.2 GB · GGUF", dl:0},
-    {name:"nomic-embed-text-v1.5",     meta:"137M · F16 · 274 MB · GGUF", dl:0},
-    {name:"bge-reranker-base",        meta:"568M · F16 · 1.1 GB · GGUF", dl:0}
+    {name:"Qwen2.5 7B Instruct Q2_K", meta:"7B · Q2 · 3.0 GB · GGUF", dl:0, repo_id:"Qwen/Qwen2.5-7B-Instruct-GGUF", filename:"qwen2.5-7b-instruct-q2_k.gguf"},
+    {name:"Qwen2.5 7B Instruct Q4_K_M", meta:"7B · Q4 · 4.7 GB · GGUF", dl:0, repo_id:"Qwen/Qwen2.5-7B-Instruct-GGUF", filename:"qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf"},
+    {name:"Qwen2.5 7B Instruct Q5_K_M", meta:"7B · Q5 · 5.6 GB · GGUF", dl:0, repo_id:"Qwen/Qwen2.5-7B-Instruct-GGUF", filename:"qwen2.5-7b-instruct-q5_k_m-00001-of-00002.gguf"},
+    {name:"Qwen2.5 7B Instruct Q8_0", meta:"7B · Q8 · 7.5 GB · GGUF", dl:0, repo_id:"Qwen/Qwen2.5-7B-Instruct-GGUF", filename:"qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf"},
+    {name:"Qwen2.5 7B Instruct FP16", meta:"7B · FP16 · 15 GB · GGUF", dl:0, repo_id:"Qwen/Qwen2.5-7B-Instruct-GGUF", filename:"qwen2.5-7b-instruct-fp16-00001-of-00004.gguf"}
   ]
 };
 const state = window.state; // local alias for brevity
@@ -373,6 +373,11 @@ function prettifyModelId(id){
 }
 async function loadModel(id){
   const m = modelById(id); if (!m) return;
+  if (!state.live){ // demo: animate, then mark loaded (no server)
+    m.progress = 0; syncSurfaces();
+    for (let v = 0; v <= 100; v += 20){ m.progress = v; syncSurfaces(); await new Promise(r => setTimeout(r, 120)); }
+    m.progress = null; state.loaded = id; syncSurfaces(); renderModels(); return;
+  }
   m.progress = 0; syncSurfaces();
   try {
     await api("models/load", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 120000);
@@ -383,13 +388,17 @@ async function loadModel(id){
     }
     state.loaded = modelById(id)?.serverStatus === "loaded" ? id : state.loaded;
   } catch (e) { /* keep previous state; syncSurfaces reflects it */ }
-  m.progress = null; syncSurfaces();
+  m.progress = null; syncSurfaces(); renderModels();
 }
 async function unloadModel(id){
+  if (!state.live){ // demo: just clear local state
+    if (state.loaded === id) state.loaded = null;
+    syncSurfaces(); renderModels(); return;
+  }
   try { await api("models/unload", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 30000); }
   catch (e) { /* server may already have unloaded it (400) */ }
   if (state.loaded === id) state.loaded = null;
-  await refreshModels(); syncSurfaces();
+  await refreshModels(); syncSurfaces(); renderModels();
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -462,6 +471,34 @@ function startDownload(get, set, onDone){
     if (v >= 100){ clearInterval(id); onDone && onDone(); }
   }, 160);
 }
+async function startRealDownload(hubItem, setProgress, onDone){
+  if (!state.live){
+    // Demo mode: fake progress
+    return startDownload(()=>hubItem.dl, v=>hubItem.dl=v, onDone);
+  }
+  const r = await api("download", {method:"POST", body:JSON.stringify({repo_id:hubItem.repo_id, filename:hubItem.filename})});
+  const downloadId = r.download_id;
+  const poll = setInterval(async () => {
+    const s = await fetch(`/api/download?id=${downloadId}`).then(r=>r.json());
+    if (s.status === "downloading"){
+      hubItem.dl = s.progress || 50;
+    } else if (s.status === "completed"){
+      hubItem.dl = 100;
+      clearInterval(poll);
+      onDone && onDone();
+      // Refresh models so llama-server discovers the new model
+      await refreshModels();
+    } else if (s.status === "error"){
+      clearInterval(poll);
+      hubItem.dl = 0;
+      alert("Download failed: " + (s.error || "unknown error"));
+    }
+    setProgress(hubItem.dl);
+    syncSurfaces();
+    renderHub($("#hubSearch").value);
+  }, 1000);
+  return poll;
+}
 document.addEventListener("click", e => {
   const load = e.target.closest("[data-load]"), stop = e.target.closest("[data-stop]"),
         chat = e.target.closest("[data-chat]"), dl = e.target.closest("[data-dl]"),
@@ -473,7 +510,7 @@ document.addEventListener("click", e => {
   if (fdl){ const f = state.families[+fdl.dataset.fdl]; f.dl = f.dl ? 0 : 1;
     if (f.dl) startDownload(()=>f.dl, v=>f.dl=v, ()=>{ f.dl = 0; }); }
   if (hdl){ const h = state.hub[+hdl.dataset.hdl]; h.dl = h.dl ? 0 : 1;
-    if (h.dl) startDownload(()=>h.dl, v=>h.dl=v, ()=>{ h.dl = 0; renderHub($("#hubSearch").value); }); }
+    if (h.dl) startRealDownload(h, v=>h.dl=v, ()=>{ h.dl = 0; renderHub($("#hubSearch").value); }); }
 });
 $("#hubSearch").addEventListener("input", e => renderHub(e.target.value));
 $("#hubGo").addEventListener("click", () => renderHub($("#hubSearch").value));
