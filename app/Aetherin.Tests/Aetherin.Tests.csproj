@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Windows TFM: the app project (WinUI 3) is referenced for the
+             ModelItem state-machine tests. The tests only exercise pure
+             managed logic — no XAML objects are instantiated. -->
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <!-- x64 is the CI default; ARM64 runs natively on ARM64 Windows
+             (no emulation, no separate toolchain). -->
+        <Platforms>x64;ARM64</Platforms>
+    </PropertyGroup>
+
+    <!-- The referenced app project is MSIX-packaged and cannot build as
+         AnyCPU — a neutral build coerces to x64 (mirrors the app's own
+         Platform coercion). An explicit platform (x64 or ARM64) passes
+         through unchanged. -->
+    <PropertyGroup Condition="'$(Platform)' == 'AnyCPU' Or '$(Platform)' == ''">
+        <Platform>x64</Platform>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- SetPlatform: the app is MSIX-packaged and rejects neutral builds;
+             build the reference as the SAME concrete platform as this project
+             (x64 tests ↔ x64 app, ARM64 tests ↔ ARM64 app — an arm64 test host
+             cannot load an x64 Aetherin.dll and vice versa).
+             AdditionalProperties: the test host is unpackaged, so the WindowsAppRuntime
+             auto-initializer baked into the app assembly would fail at module load —
+             disable it for this reference build (the tests only exercise managed logic). -->
+        <ProjectReference Include="..\Aetherin.csproj"
+                          SetPlatform="Platform=$(Platform)"
+                          AdditionalProperties="WindowsAppSdkBootstrapInitialize=false;WindowsAppSdkDeploymentManagerInitialize=false;WindowsAppSdkUndockedRegFreeWinRTInitialize=false;WindowsAppSdkCompatibilityInitialize=false" />
+        <ProjectReference Include="..\Aetherin.HuggingFace\Aetherin.HuggingFace.csproj" />
+    </ItemGroup>
+
+</Project>

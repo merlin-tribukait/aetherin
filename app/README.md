@@ -1,0 +1,77 @@
+﻿# Aetherin
+
+**Local LLMs, one click away — right from your Windows system tray.**
+
+Aetherin runs [llama.cpp](https://github.com/ggml-org/llama.cpp) models locally on Windows 11. It's a WinUI 3 port of [Llama for Mac](https://github.com/ggml-org/Llama-macOS).
+
+## Install
+
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PPPSM6Q21Q6?cid=github-ggml-org-llama-win&amp;mode=full">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Aetherin from the Microsoft Store" width="200" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/merlin-tribukait/Llama-Windows/releases/latest">
+    <img src=".images/download-github.svg" alt="Download Aetherin from GitHub Releases" width="200" />
+  </a>
+</p>
+
+The GitHub release includes a signed `.msixbundle` for x64 and ARM64. Download it and double-click to install.
+
+## Run a model
+
+1. Click the Aetherin tray icon to open its borderless, Mica-backed flyout. Aetherin uses a compatible `llama.exe` if it finds one, or downloads one for you.
+2. Browse the recommended models, choose one, and click **Download** to get it from the Hugging Face Hub.
+3. Open the installed model's details and choose **Chat with model**. Aetherin loads the model if needed and opens the local WebUI.
+
+<img width="1310" height="737" alt="Tray flyout showing available and recommended models" src="https://github.com/user-attachments/assets/6d726939-5c81-4702-a7a4-f28a14ce4876" />
+
+In the model details, **Context length · memory use** shows per-option estimates based on the model's file size and GGUF metadata. Aetherin remembers your choice per model. You can also copy the model ID, copy a `curl` command for the local API with **Build an API request**, or open the model's Hugging Face page.
+
+## Chat from any app
+
+Press **Alt+Space** while Aetherin is running to open a Spotlight-style overlay with the local WebUI. The borderless window hides rather than closes when dismissed, so you can bring it right back and pick up your chat.
+
+<p align="center">
+  <img src=".images/overlay_streaming.gif" alt="Streaming a response in the overlay" width="640" />
+</p>
+
+## Serving and storage
+
+Aetherin manages a local `llama serve` process and talks to it through its REST API. By default, the server can keep multiple models loaded. It reserves 1 GiB of memory headroom and unloads the least recently used models when it needs room, rather than limiting you to one model at a time.
+
+- **Models:** `%USERPROFILE%\.cache\huggingface\hub` by default, the standard Hugging Face cache shared with `llama.cpp` and other Hugging Face tools.
+- **Settings and logs:** `%LOCALAPPDATA%\Aetherin`.
+
+## Privacy
+
+**Prompts and inference stay on your machine.** Aetherin sends no telemetry events, analytics, or install ID.
+
+Aetherin uses the internet to fetch the model catalog, download models or llama.cpp, and check for releases. Its HTTP clients use a standard `User-Agent` header for online requests and calls to the local REST API. The header includes the app version, Windows build, and the machine's processor architecture. For example:
+
+```text
+llama-win/0.12.0 (10.0.26100; x64)
+```
+
+## Per-model overrides
+
+Set advanced llama.cpp options in `%USERPROFILE%\.llama\models.user.ini`. In an installed model's details, choose **Edit** beside **Context length** to open the file with that model's section added for you. You can also open it from **Settings → Aetherin → Model Overrides → Open Override File**.
+
+Set only the keys you want to change. Aetherin keeps the generated model paths and defaults for anything you leave out.
+
+```ini
+[ggml-org/gemma-4-E4B-it-GGUF:Q8_0]
+ctx-size = 32768
+temp = 0.7
+top-p = 0.8
+```
+
+After saving, choose **Apply Overrides** under **Model Overrides**. Changes take effect the next time each model loads. Don't edit `model-context-presets.ini` directly; Aetherin regenerates it. If llama.cpp rejects an unknown option, Aetherin retries without the overrides and shows a warning until it reads a changed file.
+
+## Build from source
+
+See [Building from source](docs/building.md) for prerequisites, build and test commands, and MSIX packaging instructions.
+
+---
+
+Made with 🦙 for Windows 11.

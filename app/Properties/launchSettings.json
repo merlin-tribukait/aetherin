@@ -1,0 +1,10 @@
+﻿{
+  "profiles": {
+    "Aetherin (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Aetherin (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
