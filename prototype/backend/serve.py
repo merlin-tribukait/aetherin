@@ -426,6 +426,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 provider, model = data.get("provider"), data.get("model")
                 if not provider or not model:
                     return self._send_json(400, {"error": "provider and model required"})
+                # Providers reject unknown fields; `provider` is routing metadata,
+                # not part of the OpenAI chat payload.
+                data.pop("provider", None)
                 self._proxy_cloud(provider, model, json.dumps(data).encode())
                 return
             if key == "cloud/key":

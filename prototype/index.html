@@ -991,6 +991,10 @@ function pinnedCloud(){
 function renderCloudPicker(){
   const el = $("#cloudPicker"); if (!el) return;
   const pinned = pinnedCloud();
+  if (!state.settings.allowCloud) {
+    el.innerHTML = `<option value="">Auto (local)</option><option value="" disabled>☁ Cloud disabled — enable in Settings</option>`;
+    return;
+  }
   el.innerHTML = `<option value="">Auto (local)</option>` + state.cloudProviders
     .filter(p => state.cloudKeys.some(k => k.provider === p.id && k.has_key))
     .flatMap(p => p.models.map(m => `<option value="cloud:${p.id}:${m.id}" ${state.cloudPinned === `cloud:${p.id}:${m.id}` ? "selected" : ""}>☁ ${p.name} · ${m.name}</option>`)).join("");
