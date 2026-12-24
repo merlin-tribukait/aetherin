@@ -144,6 +144,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception: pass
         except Exception as e:
             self._send_json(502, {"error": f"llama-server unreachable at {self.server.llama_url}: {e}"})
+    @staticmethod
+    def _pid_alive(pid_str):
+        try:
+            import os as _os
+            _os.kill(int(pid_str), 0)
+            return True
+        except Exception:
+            return False
+
     def _static(self, path):
         # prototype/ and assets/ only; no directory listing, no repo root.
         rel = path.lstrip("/")
@@ -166,6 +175,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/"):
             key = self.path[5:].split("?")[0]
+            if key == "service":
+                # Supervisor status: the bridge itself is up; whether a
+                # supervisor (tools/service.py) owns it is a marker file.
+                marker = PROTO / "backend" / ".service.pid"
+                running = marker.exists() and self._pid_alive(marker.read_text().strip())
+                self._send_json(200, {"running": running,
+                                      "bridge": f"http://127.0.0.1:{self.server.server_port}",
+                                      "llama": self.server.llama_url,
+                                      "llama_up": llama_up(self.server.llama_url)})
+                return
             if key in API_MAP:
                 self._proxy(self.server.llama_url + API_MAP[key] + ("?" + self.path.split("?", 1)[1] if "?" in self.path else ""), "GET")
             elif key == "download":

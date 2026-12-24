@@ -61,3 +61,7 @@ site/
 __pycache__/
 *.pyc
 *.log
+
+# Service supervisor runtime
+prototype/backend/.service.pid
+prototype/backend/service.log
