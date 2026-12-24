@@ -2,8 +2,8 @@
 # Release (x64 + ARM64 in one bundle; Windows picks the right architecture).
 # Per release, `wingetcreate update` rewrites InstallerVersion + InstallerSha256
 # — never hand-edit the SHA256. See README.md for the full flow.
-PackageIdentifier: HuggingFace.Llama
-PackageVersion: 0.12.0
+PackageIdentifier: Aetherin.Aetherin
+PackageVersion: 0.16.0
 InstallerLocale: en-US
 Platform:
   - Windows.Desktop
@@ -15,13 +15,13 @@ InstallModes:
   - interactive
   - silent
 # TODO(one-time): fill after installing the app once (see README.md) —
-# Get-AppxPackage *Llama* | Select PackageFamilyName. Used by winget to match
+# Get-AppxPackage *Aetherin* | Select PackageFamilyName. Used by winget to match
 # an installed copy for `winget upgrade`.
 PackageFamilyName:
 Installers:
   - Architecture: x64
     InstallerType: msix
-    InstallerUrl: https://github.com/ggml-org/Llama-Windows/releases/download/v0.12.0/Aetherin-v0.12.0.msixbundle
+    InstallerUrl: https://github.com/merlin-tribukait/aetherin/releases/download/v0.16.0/Aetherin-v0.16.0.msixbundle
     InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
     # MSIX upgrades preserve app data; winget hands the bundle to
     # AddPackageAsync, which performs the in-place update.

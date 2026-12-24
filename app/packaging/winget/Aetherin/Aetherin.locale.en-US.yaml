@@ -1,0 +1,32 @@
+﻿# Winget default-locale manifest — package metadata users see in
+# `winget show Aetherin`. One-time values only; `wingetcreate update` preserves
+# them across version bumps. See README.md before the first submission.
+PackageIdentifier: Aetherin.Aetherin
+PackageVersion: 0.16.0
+PackageLocale: en-US
+Publisher: Aetherin
+PackageName: Aetherin
+License: MIT
+ShortDescription: Local LLMs, one click away — right from your Windows system tray.
+Description: |-
+  Aetherin is a Windows 11 tray app for running llama.cpp models locally.
+  Browse and download recommended models from the Hugging Face Hub, chat via
+  the Alt+Space overlay, route between a big model and a small router model,
+  and optionally reach cloud models (models.dev). Models run 100% locally
+  by default — your prompts never leave your machine.
+PackageUrl: https://github.com/merlin-tribukait/aetherin
+Moniker: aetherin
+Tags:
+  - ai
+  - llm
+  - aetherin
+  - llama.cpp
+  - local
+  - assistant
+  - chat
+PurchaseUrl:
+# The MSIX declares runFullTrust and lives outside the Store; support happens
+# through the GitHub issue tracker.
+PublisherSupportUrl: https://github.com/merlin-tribukait/aetherin/issues
+ManifestType: locale
+ManifestVersion: 1.6.0
