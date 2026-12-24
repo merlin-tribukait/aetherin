@@ -17,25 +17,26 @@ namespace Aetherin.Views
         public readonly record struct Description(
             Windows.UI.Color Dot, string ToolTip, bool CanRelaunch, bool ShouldPulse);
 
-        // GitHub-style palette; the red matches the delete flyout's #F85149.
+        // Aetherin brand palette (brand_tokens.css): cyan/violet signal,
+        // guide status set for the dots.
         // The struct is initialized field-by-field rather than via
         // Microsoft.UI.ColorHelper.FromArgb on purpose: ColorHelper is a WinRT
         // projected class that needs the Windows App SDK runtime, which the
         // plain unit-test host doesn't have ("class not registered") — the
         // Color struct itself is pure managed data.
         private static readonly Windows.UI.Color Green =
-            new() { A = 255, R = 0x3F, G = 0xB9, B = 0x50 };
+            new() { A = 255, R = 0x10, G = 0xB9, B = 0x81 };
         private static readonly Windows.UI.Color Amber =
-            new() { A = 255, R = 0xD2, G = 0x99, B = 0x22 };
-        // Warm yellow-orange (#FFB020) for the in-place runtime-update pulse,
+            new() { A = 255, R = 0xF5, G = 0x9E, B = 0x0B };
+        // Guide amber (#F59E0B) for the in-place runtime-update pulse,
         // deliberately distinct from Amber so it never reads as "starting" or
         // "installing".
         private static readonly Windows.UI.Color UpdateOrange =
-            new() { A = 255, R = 0xFF, G = 0xB0, B = 0x20 };
+            new() { A = 255, R = 0xF5, G = 0x9E, B = 0x0B };
         private static readonly Windows.UI.Color Red =
-            new() { A = 255, R = 0xF8, G = 0x51, B = 0x49 };
+            new() { A = 255, R = 0xEF, G = 0x44, B = 0x44 };
         private static readonly Windows.UI.Color Gray =
-            new() { A = 255, R = 0x8B, G = 0x94, B = 0x9E };
+            new() { A = 255, R = 0x8A, G = 0x97, B = 0xB3 };
 
         /// <summary>
         /// Maps <paramref name="status"/> (plus <paramref name="installState"/>
@@ -47,7 +48,7 @@ namespace Aetherin.Views
         /// server state: mid-update the snapshot is stale (still Failed from
         /// the crash the update replaces, or still Running from the old
         /// binary), and the update is what the user must see. It renders the
-        /// warm yellow-orange dot, gently pulses it
+        /// guide-amber dot, gently pulses it
         /// (<see cref="Description.ShouldPulse"/> — the only pulsing case),
         /// keeps the "updating llama.cpp" tooltip with its warning suffix,
         /// and hides the relaunch button.</para>

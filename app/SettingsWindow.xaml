@@ -85,10 +85,10 @@
                                      Color="Transparent" />
                     <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground"
                                      Color="Transparent" />
-                    <!-- Selection pill in the brand orange instead of the
+                    <!-- Selection pill in the brand cyan instead of the
                          system accent, matching the flyout's wordmark. -->
                     <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground"
-                                     Color="#FF8A3D" />
+                                     Color="#38E8FF" />
                 </NavigationView.Resources>
                 <NavigationView.MenuItems>
                     <NavigationViewItem Content="General"
@@ -848,7 +848,7 @@
                                     <TextBlock x:Name="CustomArgsErrorText"
                                                Text=""
                                                FontSize="12"
-                                               Foreground="#F85149"
+                                               Foreground="#EF4444"
                                                TextWrapping="Wrap"
                                                Visibility="Collapsed" />
                                 </StackPanel>

@@ -7,23 +7,23 @@ by the docs site; the design repository is the source of truth.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--ax-accent` | `#FF6901` | CTAs, links, focus rings, active states |
-| `--ax-accent-hover` | `#E05A00` | Hover |
+| `--ax-accent` | `#38E8FF` | CTAs, links, focus rings, active states |
+| `--ax-accent-hover` | `#73C8FF` | Hover |
 | `--ax-accent-subtle` | `rgba(255,105,1,.1)` | Active nav, selected rows |
-| `--ax-bg` | `#0B0D0E` | Page background |
-| `--ax-bg-subtle` | `#0F1214` | Sidebar |
-| `--ax-surface-1` | `#14171A` | Cards, code blocks |
-| `--ax-surface-2` | `#1B2024` | Inputs, inline code |
-| `--ax-surface-3` | `#242B30` | Raised elements |
-| `--ax-border-subdued` | `#1E2429` | Dividers |
-| `--ax-border` | `#2A333C` | Inputs, outlines |
-| `--ax-text-1` | `#F4F5F6` | Primary text |
-| `--ax-text-2` | `#8E98A3` | Secondary |
-| `--ax-text-3` | `#58636E` | Muted |
+| `--ax-bg` | `#04060C` | Page background |
+| `--ax-bg-subtle` | `#0A101D` | Sidebar |
+| `--ax-surface-1` | `#0F1829` | Cards, code blocks |
+| `--ax-surface-2` | `#0F1829` | Inputs, inline code |
+| `--ax-surface-3` | `#1C2A44` | Raised elements |
+| `--ax-border-subdued` | `#1C2A44` | Dividers |
+| `--ax-border` | `#1C2A44` | Inputs, outlines |
+| `--ax-text-1` | `#E8EEFA` | Primary text |
+| `--ax-text-2` | `#8A97B3` | Secondary |
+| `--ax-text-3` | `#52617A` | Muted |
 | `--ax-success` | `#10B981` | Success |
 | `--ax-warning` | `#F59E0B` | Warning |
 | `--ax-danger` | `#EF4444` | Errors, destructive |
-| `--ax-info` | `#0EA5E9` | Info |
+| `--ax-info` | `#38E8FF` | Info |
 
 Spacing is a 4px grid (`--space-1` = 4px ... `--space-16` = 64px). Radii:
 4 / 6 / 8 / 12 / 16 / full. Shadows: sm/md/lg.
@@ -40,7 +40,7 @@ Spacing is a 4px grid (`--space-1` = 4px ... `--space-16` = 64px). Radii:
 ## Rules
 
 Do:
-- Use `#FF6901` for interactive elements.
+- Use `#38E8FF` for interactive elements.
 - Use the 4px grid for every margin, padding and gap.
 - Use the radius and shadow scales, never arbitrary values.
 - Respect `prefers-reduced-motion`; motion is 150-300ms for micro-interactions.
@@ -61,6 +61,8 @@ and badges, 1024px content column, styled tables/code/blockquotes, Mermaid
 diagrams on surface cards, and a responsive fallback below 900px.
 
 ## Brand and logo
+
+Canonical palette: `brand_tokens.css` / `brand_tokens.json` in `aetherin-hq/design/DESIGN-Collection/04-Aetherin/06_design_tokens/` (void `#04060C`, panel `#0A101D`, raised `#0F1829`, edge `#1C2A44`, ice `#E8EEFA`, muted `#8A97B3`, signal cyan `#38E8FF`, relay violet `#8B6BFF`). Status: success `#10B981`, warning `#F59E0B`, danger `#EF4444`. `assets/css/aetherin.css` and `prototype/index.html` map these onto the `--ax-*` tokens; the native app uses the same hexes in `App.xaml` / `ServerStatusPresentation.cs`.
 
 The canonical Aetherin logo is the **dimensional crest** (`assets/brand/`):
 

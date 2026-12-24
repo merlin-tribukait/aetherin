@@ -33,27 +33,30 @@
   --ax-accent-glow: rgba(56, 232, 255, 0.25);
   --ax-accent-subtle: rgba(56, 232, 255, 0.1);
   --ax-accent-2: #8B6BFF;
-  --ax-bg: #0B0D0E;
-  --ax-bg-subtle: #0F1214;
-  --ax-surface-1: #14171A;
-  --ax-surface-2: #1B2024;
-  --ax-surface-3: #242B30;
-  --ax-border-subdued: #1E2429;
-  --ax-border: #2A333C;
-  --ax-border-strong: #404D59;
-  --ax-text-1: #F4F5F6;
-  --ax-text-2: #8E98A3;
-  --ax-text-3: #58636E;
-  --ax-text-inverse: #0B0D0E;
+  --ax-bg: #04060C;
+  --ax-bg-subtle: #0A101D;
+  --ax-surface-1: #0F1829;
+  --ax-surface-2: #0F1829;
+  --ax-surface-3: #1C2A44;
+  --ax-border-subdued: #1C2A44;
+  --ax-border: #1C2A44;
+  --ax-border-strong: #52617A;
+  --ax-text-1: #E8EEFA;
+  --ax-text-2: #8A97B3;
+  --ax-text-3: #52617A;
+  --ax-text-inverse: #04060C;
   --ax-success: #10B981;
   --ax-warning: #F59E0B;
   --ax-danger: #EF4444;
-  --ax-info: #0EA5E9;
+  --ax-info: #38E8FF;
 
   /* Aetherin brand (from the master crest, aetherin.org) */
   --ax-brand-signal: #38E8FF;
   --ax-brand-violet: #8B6BFF;
   --ax-brand-alloy: #A8B4CB;
+  --ax-brand-deep: #04060C;
+  --ax-brand-face: #0F1829;
+  --ax-brand-steel: #263751;
 
   --font-sans: 'archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-heading: 'darkerGrotesque', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -86,7 +89,7 @@ body {
   font: 15px/1.6 var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: var(--ax-accent); color: #05121A; }
+:::selection { background: var(--ax-accent); color: #04060C; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--ax-bg); }
 ::-webkit-scrollbar-thumb {
@@ -148,7 +151,7 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   padding: var(--space-3) var(--space-8);
-  background: rgba(11, 13, 14, 0.92);
+  background: rgba(4, 6, 12, 0.92);
   border-bottom: 1px solid var(--ax-border-subdued);
 }
 .topbar::after {
@@ -203,7 +206,7 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
 }
 .content h3 { font-size: 22px; margin-top: var(--space-8); }
 .content h4 { font-size: 18px; margin-top: var(--space-6); color: var(--ax-text-2); }
-.content p, .content li { color: #C9CFD4; }
+.content p, .content li { color: var(--ax-text-2); }
 .content strong { color: var(--ax-text-1); }
 .content hr { border: 0; border-top: 1px solid var(--ax-border-subtle); margin: var(--space-8) 0; }
 
@@ -219,12 +222,12 @@ a:hover { color: var(--ax-accent-hover); text-decoration: underline; }
 .content table { border-collapse: collapse; margin: var(--space-4) 0; display: block; overflow-x: auto; }
 .content th, .content td { border: 1px solid var(--ax-border-subdued); padding: 7px var(--space-3); text-align: left; vertical-align: top; }
 .content th { background: var(--ax-surface-2); color: var(--ax-text-1); font-weight: 500; white-space: nowrap; }
-.content td { color: #C9CFD4; }
+.content td { color: var(--ax-text-2); }
 
 /* ---------- code ---------- */
 code {
   font-family: var(--font-mono); font-size: 13px;
-  background: var(--ax-surface-2); color: #9BE9FF;
+  background: var(--ax-surface-2); color: var(--ax-accent);
   border: 1px solid var(--ax-border-subdued);
   border-radius: var(--radius-xs); padding: 1px 5px;
 }
@@ -233,7 +236,7 @@ pre {
   border-radius: var(--radius-lg); padding: var(--space-4);
   overflow: auto; box-shadow: var(--shadow-sm);
 }
-pre code { background: none; border: 0; padding: 0; color: #D7DDE2; font-size: 13px; }
+pre code { background: none; border: 0; padding: 0; color: var(--ax-text-1); font-size: 13px; }
 
 /* ---------- blockquote ---------- */
 blockquote {

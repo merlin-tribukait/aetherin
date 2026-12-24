@@ -77,7 +77,7 @@
                          Fill is flipped in RefreshModelBadge(). -->
                     <Ellipse x:Name="StatusDot"
                              Width="8" Height="8"
-                             Fill="#3FB950" />
+                             Fill="#10B981" />
                     <TextBlock x:Name="ModelBadge"
                                FontSize="12"
                                TextTrimming="CharacterEllipsis"

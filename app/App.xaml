@@ -35,20 +35,19 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <!-- Other app resources here -->
-            <Color x:Key="Primary">#512BD4</Color>
+            <Color x:Key="Primary">#38E8FF</Color>
 
             <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}" />
             <SolidColorBrush x:Key="WhiteBrush" Color="White" />
             <SolidColorBrush x:Key="BlackBrush" Color="Black" />
 
-            <!-- Brand accent (orange): the app's single accent color, used
-                 instead of the system accent for brand moments — settings
-                 icon tiles, nav selection pill, status dots. -->
-            <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF8A3D" />
+            <!-- Brand accent: cyan signal (#38E8FF, brand_tokens.css) — the app's
+                 single accent color, used instead of the system accent for
+                 brand moments: settings icon tiles, nav selection pill. -->
+            <SolidColorBrush x:Key="BrandAccentBrush" Color="#38E8FF" />
 
-            <!-- App background: dark gray instead of the default ~black (#202020). -->
-            <!-- Tune the hex: #282828 / #2D2D30 / #333333 are good dark-gray values. -->
-            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#2D2D30" />
+            <!-- App background: Aetherin void (#04060C, brand_tokens.css) instead of the default ~black. -->
+            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#04060C" />
 
             <x:Double x:Key="AppFontSize">14</x:Double>
 

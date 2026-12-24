@@ -24,9 +24,9 @@ public class ServerStatusPresentationTests
         var d = ServerStatusPresentation.Describe(
             LlamaManager.ServerState.Running, LlamaManager.InstallState.Idle);
 
-        Assert.Equal(0x3F, d.Dot.R);
+        Assert.Equal(0x10, d.Dot.R);
         Assert.Equal(0xB9, d.Dot.G);
-        Assert.Equal(0x50, d.Dot.B);
+        Assert.Equal(0x81, d.Dot.B);
         Assert.False(d.CanRelaunch);
         Assert.False(d.ShouldPulse); // steady: only an update pulses
         Assert.Contains("running", d.ToolTip);
@@ -38,7 +38,7 @@ public class ServerStatusPresentationTests
         var d = ServerStatusPresentation.Describe(
             LlamaManager.ServerState.Starting, LlamaManager.InstallState.Idle);
 
-        Assert.Equal(0xD2, d.Dot.R);
+        Assert.Equal(0xF5, d.Dot.R);
         Assert.False(d.CanRelaunch);
         Assert.False(d.ShouldPulse); // steady: only an update pulses
         Assert.Contains("starting", d.ToolTip);
@@ -52,9 +52,9 @@ public class ServerStatusPresentationTests
         var d = ServerStatusPresentation.Describe(
             LlamaManager.ServerState.Failed, LlamaManager.InstallState.Idle);
 
-        Assert.Equal(0xF8, d.Dot.R);
-        Assert.Equal(0x51, d.Dot.G);
-        Assert.Equal(0x49, d.Dot.B);
+        Assert.Equal(0xEF, d.Dot.R);
+        Assert.Equal(0x44, d.Dot.G);
+        Assert.Equal(0x44, d.Dot.B);
         Assert.True(d.CanRelaunch);
         Assert.False(d.ShouldPulse); // steady even when it crashed
     }
@@ -79,7 +79,7 @@ public class ServerStatusPresentationTests
         var d = ServerStatusPresentation.Describe(
             LlamaManager.ServerState.Stopped, LlamaManager.InstallState.Installing);
 
-        Assert.Equal(0xD2, d.Dot.R); // amber
+        Assert.Equal(0xF5, d.Dot.R); // amber
         Assert.False(d.CanRelaunch);
         Assert.False(d.ShouldPulse); // fresh install is not an update
         Assert.Contains("installing", d.ToolTip);
@@ -92,15 +92,15 @@ public class ServerStatusPresentationTests
     {
         // Not a first-run install and not an app update: the llama.cpp runtime
         // is being replaced under a server that already ran. The dot pulses a
-        // warm yellow-orange (#FFB020) — the only state that pulses — and the
+        // guide amber (#F59E0B) — the only state that pulses — and the
         // tooltip must say "updating", never "installing"/"first run".
         var d = ServerStatusPresentation.Describe(
             LlamaManager.ServerState.Stopped, LlamaManager.InstallState.Installing,
             failureMessage: null, runtimeAlreadyInstalled: true);
 
-        Assert.Equal(0xFF, d.Dot.R); // #FFB020 warm yellow-orange
-        Assert.Equal(0xB0, d.Dot.G);
-        Assert.Equal(0x20, d.Dot.B);
+        Assert.Equal(0xF5, d.Dot.R); // #F59E0B guide amber
+        Assert.Equal(0x9E, d.Dot.G);
+        Assert.Equal(0x0B, d.Dot.B);
         Assert.True(d.ShouldPulse);
         Assert.False(d.CanRelaunch);
         Assert.Contains("updating", d.ToolTip);
@@ -125,9 +125,9 @@ public class ServerStatusPresentationTests
                 status, LlamaManager.InstallState.Installing,
                 "The llama server stopped responding.", runtimeAlreadyInstalled: true);
 
-            Assert.Equal(0xFF, d.Dot.R);
-            Assert.Equal(0xB0, d.Dot.G);
-            Assert.Equal(0x20, d.Dot.B);
+            Assert.Equal(0xF5, d.Dot.R);
+            Assert.Equal(0x9E, d.Dot.G);
+            Assert.Equal(0x0B, d.Dot.B);
             Assert.True(d.ShouldPulse);
             Assert.False(d.CanRelaunch);
             Assert.Contains("updating llama.cpp", d.ToolTip);
@@ -162,7 +162,7 @@ public class ServerStatusPresentationTests
             LlamaManager.ServerState.Running, LlamaManager.InstallState.Idle,
             runtimeAlreadyInstalled: true);
 
-        Assert.Equal(0x3F, running.Dot.R); // green, not the update orange
+        Assert.Equal(0x10, running.Dot.R); // green, not the update amber
         Assert.False(running.ShouldPulse);
         Assert.False(running.CanRelaunch);
 
@@ -170,7 +170,7 @@ public class ServerStatusPresentationTests
             LlamaManager.ServerState.Failed, LlamaManager.InstallState.Idle,
             runtimeAlreadyInstalled: true);
 
-        Assert.Equal(0xF8, failed.Dot.R); // red again, relaunch offered
+        Assert.Equal(0xEF, failed.Dot.R); // red again, relaunch offered
         Assert.False(failed.ShouldPulse);
         Assert.True(failed.CanRelaunch);
 
@@ -264,9 +264,9 @@ public class ServerStatusPresentationTests
             LlamaManager.ServerState.Running, LlamaManager.InstallState.Idle,
             suspendedPresetOption: "contxt-size");
 
-        Assert.Equal(0xD2, d.Dot.R); // amber, not the running green
-        Assert.Equal(0x99, d.Dot.G);
-        Assert.Equal(0x22, d.Dot.B);
+        Assert.Equal(0xF5, d.Dot.R); // amber, not the running green
+        Assert.Equal(0x9E, d.Dot.G);
+        Assert.Equal(0x0B, d.Dot.B);
         Assert.False(d.CanRelaunch);
         Assert.Contains("running", d.ToolTip);
         Assert.Contains("contxt-size", d.ToolTip); // names the refused option
@@ -285,7 +285,7 @@ public class ServerStatusPresentationTests
             "The llama server stopped responding.",
             suspendedPresetOption: "cache-type-k");
 
-        Assert.Equal(0xF8, d.Dot.R); // still red — the warning is not a state
+        Assert.Equal(0xEF, d.Dot.R); // still red — the warning is not a state
         Assert.True(d.CanRelaunch);
         Assert.Contains("The llama server stopped responding.", d.ToolTip);
         Assert.Contains("cache-type-k", d.ToolTip);

@@ -215,7 +215,7 @@
 
                 <TextBlock Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                            FontSize="12"
-                           Foreground="#F85149"
+                           Foreground="#EF4444"
                            TextWrapping="Wrap"
                            Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
 
@@ -363,7 +363,7 @@
                         </StackPanel>
                         <FontIcon Glyph="&#xE8FB;"
                                   FontSize="12"
-                                  Foreground="#3FB950"
+                                  Foreground="#10B981"
                                   HorizontalAlignment="Right"
                                   VerticalAlignment="Center"
                                   Visibility="{x:Bind ViewModel.ModelIdCopied, Mode=OneWay}" />
@@ -390,7 +390,7 @@
                         </StackPanel>
                         <FontIcon Glyph="&#xE8FB;"
                                   FontSize="12"
-                                  Foreground="#3FB950"
+                                  Foreground="#10B981"
                                   HorizontalAlignment="Right"
                                   VerticalAlignment="Center"
                                   Visibility="{x:Bind ViewModel.ApiRequestCopied, Mode=OneWay}" />
@@ -436,10 +436,10 @@
                     AutomationProperties.Name="Delete model">
                 <Grid>
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="#F85149" />
+                        <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="#EF4444" />
                         <TextBlock Text="Delete"
                                    FontSize="13"
-                                   Foreground="#F85149"
+                                   Foreground="#EF4444"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="{x:Bind ViewModel.SizeDisplay, Mode=OneWay}"

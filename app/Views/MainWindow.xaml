@@ -154,7 +154,7 @@
                         </Border>
                         <Ellipse Visibility="{x:Bind Model.OpenGlyphVisible, Mode=OneWay}"
                                  Width="12" Height="12"
-                                 Fill="#3FB950"
+                                 Fill="#10B981"
                                  Stroke="{ThemeResource ControlFillColorSecondaryBrush}"
                                  StrokeThickness="1.5"
                                  HorizontalAlignment="Right"
@@ -299,7 +299,7 @@
                         <FontIcon Visibility="{x:Bind Model.DownloadFailed, Mode=OneWay}"
                                   Glyph="&#xE7BA;"
                                   FontSize="16"
-                                  Foreground="#F85149"
+                                  Foreground="#EF4444"
                                   VerticalAlignment="Center"
                                   Margin="0,0,2,0"
                                   ToolTipService.ToolTip="{x:Bind Model.DownloadFailureTooltip, Mode=OneWay}" />
@@ -326,7 +326,7 @@
                         <FontIcon Visibility="{x:Bind Model.LoadFailed, Mode=OneWay}"
                                   Glyph="&#xE7BA;"
                                   FontSize="16"
-                                  Foreground="#F85149"
+                                  Foreground="#EF4444"
                                   VerticalAlignment="Center"
                                   Margin="0,0,2,0"
                                   ToolTipService.ToolTip="{x:Bind Model.LoadFailureTooltip, Mode=OneWay}" />
@@ -391,7 +391,7 @@
                                                    TextWrapping="Wrap" />
                                         <Button Content="Delete"
                                                 Click="LocalModelDeleteConfirm_Click"
-                                                Foreground="#F85149"
+                                                Foreground="#EF4444"
                                                 HorizontalAlignment="Right" />
                                     </StackPanel>
                                 </Flyout>
@@ -996,7 +996,7 @@
                                        Width="20" Height="20" />
                         <!-- Presence dot pinned to the bottom-right of the circle -->
                         <Ellipse Width="7" Height="7"
-                                 Fill="#3FB950"
+                                 Fill="#10B981"
                                  Stroke="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                                  StrokeThickness="1"
                                  HorizontalAlignment="Right"
@@ -1374,7 +1374,7 @@
                      Width="8"
                      Height="8"
                      VerticalAlignment="Center"
-                     Fill="#8B949E" />
+                     Fill="#8A97B3" />
             <TextBlock x:Name="VersionText"
                        FontSize="11"
                        FontWeight="SemiBold"
