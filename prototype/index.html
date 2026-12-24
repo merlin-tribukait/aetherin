@@ -323,7 +323,7 @@ async function api(path, opts = {}, timeoutMs = 60000){
   } finally { clearTimeout(timer); }
 }
 window.state = {
-  tier:"medium", loaded:null, live:false, // loaded = server model id (server is source of truth)
+  tier:"medium", loaded:null, loadedIds:[], live:false, // loaded = primary id; loadedIds = all loaded (server is source of truth)
   models:[], // filled from GET /api/models; demo rows used only if server unreachable
   demoModels:[
     {id:"demo-big", name:"Qwopus 9B Coder", params:"9B · Q5_K_M", size:"5.6 GB", role:"big", badges:["Audio","Video"], progress:null},
@@ -347,9 +347,25 @@ window.state = {
 const state = window.state; // local alias for brevity
 const $ = s => document.querySelector(s);
 const loadedModel = () => state.models.find(m => m.id === state.loaded) || null;
+const isLoaded = m => m.serverStatus === "loaded" || state.loadedIds.includes(m.id);
 const modelById = id => state.models.find(m => m.id === id) || null;
 function displayName(id){
   const m = modelById(id); return m ? m.name : id;
+}
+function fmtBytes(n){
+  if (!n || n <= 0) return "";
+  const u = ["B","KB","MB","GB","TB"]; let v = n, i = 0;
+  while (v >= 1024 && i < u.length - 1){ v /= 1024; i++; }
+  return `${v.toFixed(i ? 1 : 0)} ${u[i]}`;
+}
+// VRAM estimate from the server's measured minimum: device model + context + compute
+// (memory.min.devices[0] for the GPU; host fallback when only host entries exist).
+function vramEst(m){
+  const devs = m.memory?.min?.devices || [];
+  const dev = devs.find(d => d.kind === "device") || devs[0];
+  if (!dev) return "";
+  const total = (dev.model || 0) + (dev.context || 0) + (dev.compute || 0);
+  return total ? `${fmtBytes(total)} VRAM` : "";
 }
 async function refreshModels(){
   try {
@@ -357,16 +373,19 @@ async function refreshModels(){
     const prev = state.loaded;
     state.models = (data.data || []).map(m => ({
       id: m.id, name: prettifyModelId(m.id),
-      params: m.status?.preset?.match(/ctx-size = (\d+)/)?.[1] ? "ctx " + m.status.preset.match(/ctx-size = (\d+)/)[1] : "",
-      size: "", role: m.id.includes("1.2B") || m.id.includes("LFM") ? "router" : "big",
+      params: m.meta?.ftype || (m.status?.preset?.match(/ctx-size = (\d+)/)?.[1] ? "ctx " + m.status.preset.match(/ctx-size = (\d+)/)[1] : ""),
+      size: m.meta?.size ? fmtBytes(m.meta.size) : "",
+      vram: vramEst(m),
+      role: m.id.includes("1.2B") || m.id.includes("LFM") ? "router" : "big",
       badges: (m.architecture?.input_modalities || []).includes("image") ? ["Video"] : [],
       progress: null, serverStatus: m.status?.value
     }));
-    const loaded = state.models.find(m => m.serverStatus === "loaded");
-    state.loaded = loaded ? loaded.id : (prev && modelById(prev) ? prev : null);
+    state.loadedIds = state.models.filter(m => m.serverStatus === "loaded").map(m => m.id);
+    const primary = state.loadedIds.find(id => id === prev) || state.loadedIds[0] || null;
+    state.loaded = primary || (prev && modelById(prev) ? prev : null);
     state.live = true;
     return true;
-  } catch { state.live = false; state.models = state.demoModels; state.loaded = "demo-big"; return false; }
+  } catch { state.live = false; state.models = state.demoModels; state.loaded = "demo-big"; state.loadedIds = ["demo-big"]; return false; }
 }
 function prettifyModelId(id){
   return id.replace(/^[^/]*\//, "").replace(/:Q[0-9_]+.*$/, "").replace(/-GGUF$/, "").replace(/[-_]/g, " ");
@@ -376,7 +395,7 @@ async function loadModel(id){
   if (!state.live){ // demo: animate, then mark loaded (no server)
     m.progress = 0; syncSurfaces();
     for (let v = 0; v <= 100; v += 20){ m.progress = v; syncSurfaces(); await new Promise(r => setTimeout(r, 120)); }
-    m.progress = null; state.loaded = id; syncSurfaces(); renderModels(); return;
+    m.progress = null; state.loaded = id; if (!state.loadedIds.includes(id)) state.loadedIds.push(id); syncSurfaces(); renderModels(); return;
   }
   m.progress = 0; syncSurfaces();
   try {
@@ -392,7 +411,8 @@ async function loadModel(id){
 }
 async function unloadModel(id){
   if (!state.live){ // demo: just clear local state
-    if (state.loaded === id) state.loaded = null;
+    if (state.loaded === id) state.loaded = state.loadedIds.find(x => x !== id) || null;
+    state.loadedIds = state.loadedIds.filter(x => x !== id);
     syncSurfaces(); renderModels(); return;
   }
   try { await api("models/unload", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 30000); }
@@ -405,7 +425,9 @@ const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'
 /* ---------- sync: loaded state -> flyout, topbar, overlay, tray ---------- */
 function syncSurfaces(){
   const lm = loadedModel();
-  $("#flySub").textContent = lm ? `1 model loaded · ${lm.name}` : state.live ? "No model loaded" : "Demo mode · no server";
+  $("#flySub").textContent = state.loadedIds.length
+    ? `${state.loadedIds.length} model${state.loadedIds.length > 1 ? "s" : ""} loaded · ${state.loadedIds.map(displayName).join(" + ")}`
+    : state.live ? "No model loaded" : "Demo mode · no server";
   $("#flyStatus").textContent = lm ? `● ${lm.name} · CUDA` : state.live ? "● server ready" : "● demo mode";
   $("#ovChip").textContent = lm ? `${lm.name} · ${lm.role}` : "No model";
   $("#ovDot").classList.toggle("amber", !lm);
@@ -430,10 +452,10 @@ function renderFlyModels(){
           ${m.badges.map(b => `<span class="chip">${b}</span>`).join("")}</div>
       </div>
       <div class="acts">
-        ${m.progress != null ? `<div class="progress"><i style="width:50%"></i></div>
-          <span class="mut" style="font-size:12px">loading…</span>` :
+        ${m.progress != null ? `<div class="progress"><i style="width:${m.progress}%"></i></div>
+          <span class="mut" style="font-size:12px">loading… ${Math.round(m.progress)}%</span>` :
           m.serverStatus === "loading" ? `<span class="mut" style="font-size:12px">loading…</span>` :
-          m.id === state.loaded || m.serverStatus === "loaded" ? `<button class="btn" data-stop="${m.id}">Stop</button>
+          isLoaded(m) ? `<button class="btn" data-stop="${m.id}">Stop</button>
                       <button class="btn primary" data-chat="${m.id}">Chat</button>` :
           `<button class="btn" data-load="${m.id}">▶ Load</button>`}
       </div>
@@ -476,10 +498,21 @@ async function startRealDownload(hubItem, setProgress, onDone){
     // Demo mode: fake progress
     return startDownload(()=>hubItem.dl, v=>hubItem.dl=v, onDone);
   }
-  const r = await api("download", {method:"POST", body:JSON.stringify({repo_id:hubItem.repo_id, filename:hubItem.filename})});
+  // Multi-file GGUFs (…-00001-of-00002…) need every shard; the bridge downloads
+  // one file only, so refuse them here instead of leaving a useless half-file.
+  if (/-\d+-of-\d+\.gguf$/i.test(hubItem.filename)){
+    alert(`"${hubItem.name}" is split into multiple files (${hubItem.filename}). Download all shards first, then load it — single-file download only.`);
+    hubItem.dl = 0; syncSurfaces(); renderHub($("#hubSearch").value);
+    return null;
+  }
+  let r;
+  try { r = await api("download", {method:"POST", body:JSON.stringify({repo_id:hubItem.repo_id, filename:hubItem.filename})}); }
+  catch (e){ alert("Download failed to start: " + e.message); hubItem.dl = 0; syncSurfaces(); renderHub($("#hubSearch").value); return null; }
   const downloadId = r.download_id;
   const poll = setInterval(async () => {
-    const s = await fetch(`/api/download?id=${downloadId}`).then(r=>r.json());
+    let s;
+    try { s = await fetch(`/api/download?id=${downloadId}`).then(r=>r.json()); }
+    catch (e){ clearInterval(poll); hubItem.dl = 0; alert("Download poll failed: " + e.message); syncSurfaces(); renderHub($("#hubSearch").value); return; }
     if (s.status === "downloading"){
       hubItem.dl = s.progress || 50;
     } else if (s.status === "completed"){
@@ -509,8 +542,13 @@ document.addEventListener("click", e => {
   if (dl){ const m = state.models.find(x => x.id === dl.dataset.dl); if (m && state._dl){ clearInterval(state._dl); m.progress = null; syncSurfaces(); } }
   if (fdl){ const f = state.families[+fdl.dataset.fdl]; f.dl = f.dl ? 0 : 1;
     if (f.dl) startDownload(()=>f.dl, v=>f.dl=v, ()=>{ f.dl = 0; }); }
-  if (hdl){ const h = state.hub[+hdl.dataset.hdl]; h.dl = h.dl ? 0 : 1;
-    if (h.dl) startRealDownload(h, v=>h.dl=v, ()=>{ h.dl = 0; renderHub($("#hubSearch").value); }); }
+  if (hdl){ const h = state.hub[+hdl.dataset.hdl];
+    if (h.dl){ // Cancel: clear progress (live download keeps running server-side; its poll is a no-op once dl resets)
+      h.dl = 0; renderHub($("#hubSearch").value); return;
+    }
+    h.dl = 1;
+    startRealDownload(h, v=>h.dl=v, ()=>{ h.dl = 0; renderHub($("#hubSearch").value); });
+  }
 });
 $("#hubSearch").addEventListener("input", e => renderHub(e.target.value));
 $("#hubGo").addEventListener("click", () => renderHub($("#hubSearch").value));
@@ -578,8 +616,8 @@ document.addEventListener("click", e => {
     document.querySelectorAll("#tierSeg button").forEach(b => b.classList.toggle("on", b === t));
     renderHome(); syncSurfaces(); }
   if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
-  if (e.target.id === "startAll"){ const m = state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
-  if (e.target.id === "stopAll"){ const ids = state.models.filter(x => x.serverStatus === "loaded").map(x => x.id); ids.forEach(unloadModel); }
+  if (e.target.id === "startAll"){ (async () => { for (const m of state.models.filter(x => !isLoaded(x))) await loadModel(m.id); })(); }
+  if (e.target.id === "stopAll"){ (async () => { for (const id of [...state.loadedIds]) await unloadModel(id); })(); }
 });
 
 /* ----- Chat ----- */
@@ -697,9 +735,9 @@ function renderModels(){
   const q = $("#modelSearch").value.toLowerCase();
   $("#modelRows").innerHTML = state.models.filter(m => !q || m.name.toLowerCase().includes(q)).map(m => `
     <tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role==='big'?'cy':''}">${esc(m.role)}</span></td>
-    <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.size)} + ~1 GB KV</td>
-    <td>${m.serverStatus === "loaded" || m.id === state.loaded ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>'}</td>
-    <td>${(m.serverStatus === "loaded" || m.id === state.loaded) ? `<button class="btn sm" data-stop="${m.id}">Stop</button>` : `<button class="btn sm primary" data-load="${m.id}">Load</button>`}</td></tr>`).join("");
+    <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram || (m.size ? m.size + " + ~1 GB KV" : "—"))}</td>
+    <td>${isLoaded(m) ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>'}</td>
+    <td>${isLoaded(m) ? `<button class="btn sm" data-stop="${m.id}">Stop</button>` : `<button class="btn sm primary" data-load="${m.id}">Load</button>`}</td></tr>`).join("");
 }
 $("#modelSearch").addEventListener("input", renderModels);
 
@@ -793,11 +831,12 @@ async function submitOverlay(){
   const inp = $("#ovInput"), text = inp.value.trim(); if (!text) return;
   inp.value = "";
   const lm = loadedModel();
-  $("#ovBody").innerHTML = lm
-    ? `<p style="margin:0 0 8px"><b>You:</b> ${esc(text)}</p><p class="ans" id="ovAns"></p>`
-    : `<p style="margin:0">No model loaded — load one from the tray flyout first (▶ Load), then ask again.</p>`;
-  if (!lm) return;
   const r = routeFor(text);
+  $("#ovBody").innerHTML = `<p style="margin:0 0 8px"><b>You:</b> ${esc(text)}</p><p class="ans" id="ovAns"></p>`;
+  if (state.live && !lm){
+    $("#ovAns").textContent = "No model loaded — load one from the tray flyout first (▶ Load), then ask again.";
+    return;
+  }
   try {
     if (state.live && r.model) await streamChat(r.model, text, $("#ovAns"), null);
     else {
