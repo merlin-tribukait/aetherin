@@ -423,6 +423,7 @@ async function refreshModels(){
     const bigLoaded = state.loadedIds.find(id => modelById(id)?.role === "big");
     state.loaded = bigLoaded || state.loadedIds.find(id => id === prev) || state.loadedIds[0] || null;
     state.live = true;
+    saveState(); // remember selection in the bridge's SQLite state DB
     return true;
   } catch { state.live = false; state.models = state.demoModels; state.loaded = "demo-big"; state.loadedIds = ["demo-big"]; return false; }
 }
@@ -891,7 +892,14 @@ document.addEventListener("click", e => {
   const row = e.target.closest("[data-thread]");
   if (row) switchThread(row.dataset.thread);
 });
-function loadSettings(){
+// Settings live in the bridge's SQLite state DB when live; localStorage is
+// the demo fallback (no bridge). loadSettings is async: boot awaits it.
+async function loadSettings(){
+  try {
+    const s = await api("settings", {}, 5000);
+    if (s && typeof s === "object") state.settings = { ...state.settings, ...s };
+    return;
+  } catch { /* no bridge — fall through to localStorage */ }
   try {
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (s && typeof s === "object") state.settings = { ...state.settings, ...s };
@@ -899,8 +907,29 @@ function loadSettings(){
   // Tier is a setting too; keep it in sync with state.tier.
   if (typeof state.settings.tier === "string" && TIERS[state.settings.tier]) state.tier = state.settings.tier;
 }
-function saveSettings(){
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...state.settings, tier: state.tier })); } catch {}
+async function saveSettings(){
+  const payload = { ...state.settings, tier: state.tier };
+  try {
+    const s = await api("settings", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)}, 5000);
+    if (s && typeof s === "object") state.settings = { ...state.settings, ...s };
+    return;
+  } catch { /* no bridge — localStorage fallback */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload)); } catch {}
+}
+// Loaded-model state: the server is the source of truth, but the bridge
+// remembers the last known selection so a restart can restore it.
+async function saveState(){
+  try {
+    await api("state", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ loaded: state.loaded, loadedIds: state.loadedIds })}, 5000);
+  } catch { /* no bridge — server state is enough */ }
+}
+async function loadState(){
+  try {
+    const s = await api("state", {}, 5000);
+    if (s && Array.isArray(s.loadedIds)) state._savedLoadedIds = s.loadedIds;
+    if (s && typeof s.loaded === "string") state._savedLoaded = s.loaded;
+  } catch { /* no bridge */ }
 }
 // Heuristic fallback when the LLM classifier is off or unavailable.
 function routeHeuristic(text){
@@ -1240,9 +1269,10 @@ document.addEventListener("keydown", e => {
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
 $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
 (async () => {
-  try { loadSettings(); } catch {}
+  try { await loadSettings(); } catch {}
   try { loadThreads(); } catch {}
   if (!state.threads.length){ try { createThread(); } catch {} }
+  try { await loadState(); } catch {}
   try { await detectHardware(); } catch {}
   try { await refreshModels(); } catch {}
   try { renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); renderThreadList(); switchView("chat"); } catch {}

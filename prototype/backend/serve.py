@@ -17,6 +17,7 @@ import argparse
 import http.server
 import json
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -44,6 +45,68 @@ API_MAP = {
 DOWNLOADS: dict[str, dict] = {}
 DOWNLOAD_LOCK = threading.Lock()
 MODELS_DIR = Path.home() / ".llama" / "models"
+
+# Persistent state (settings + loaded-model state) in a local SQLite DB.
+# The frontend uses it when the bridge is live; localStorage is the demo fallback.
+STATE_DB = PROTO / "backend" / "state.db"
+STATE_LOCK = threading.Lock()
+
+DEFAULT_SETTINGS = {
+    "classifier": True, "forcedKeywords": True, "allowCloud": False,
+    "autostart": True, "temperature": 0.3, "maxHistory": 40, "tier": "medium",
+}
+
+def _state_conn():
+    conn = sqlite3.connect(STATE_DB, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    return conn
+
+def get_settings() -> dict:
+    with STATE_LOCK, _state_conn() as conn:
+        rows = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings")}
+    out = dict(DEFAULT_SETTINGS)
+    for k, v in rows.items():
+        try:
+            out[k] = json.loads(v)
+        except Exception:
+            out[k] = v
+    return out
+
+def set_settings(patch: dict) -> dict:
+    if not isinstance(patch, dict):
+        raise ValueError("settings must be an object")
+    with STATE_LOCK, _state_conn() as conn:
+        for k, v in patch.items():
+            conn.execute("INSERT INTO settings(key, value) VALUES(?, ?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                         (k, json.dumps(v)))
+        conn.commit()
+    return get_settings()
+
+def get_state() -> dict:
+    with STATE_LOCK, _state_conn() as conn:
+        rows = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM state")}
+    out = {"loaded": None, "loadedIds": []}
+    for k, v in rows.items():
+        try:
+            out[k] = json.loads(v)
+        except Exception:
+            out[k] = v
+    return out
+
+def set_state(patch: dict) -> dict:
+    if not isinstance(patch, dict):
+        raise ValueError("state must be an object")
+    with STATE_LOCK, _state_conn() as conn:
+        for k, v in patch.items():
+            conn.execute("INSERT INTO state(key, value) VALUES(?, ?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                         (k, json.dumps(v)))
+        conn.commit()
+    return get_state()
 
 def _run_hf_download(repo_id: str, filename: str, download_id: str):
     """Run huggingface_hub download in a thread; update DOWNLOADS status."""
@@ -175,6 +238,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/"):
             key = self.path[5:].split("?")[0]
+            if key == "settings":
+                self._send_json(200, get_settings())
+                return
+            if key == "state":
+                self._send_json(200, get_state())
+                return
             if key == "service":
                 # Supervisor status: the bridge itself is up; whether a
                 # supervisor (tools/service.py) owns it is a marker file.
@@ -207,6 +276,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/"):
             key = self.path[5:].split("?")[0]
+            if key in ("settings", "state"):
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                    data = json.loads(self.rfile.read(length)) if length else {}
+                except Exception:
+                    return self._send_json(400, {"error": "invalid JSON body"})
+                try:
+                    self._send_json(200, set_settings(data) if key == "settings" else set_state(data))
+                except ValueError as e:
+                    self._send_json(400, {"error": str(e)})
+                return
             if key in API_MAP:
                 self._proxy(self.server.llama_url + API_MAP[key], "POST")
             elif key == "download":
