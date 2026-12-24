@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UI structure · Aetherin</title>
+<title>UI design · Aetherin</title>
 <meta name="description" content="Aetherin documentation">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
 <link rel="stylesheet" href="assets/css/aetherin.css">
@@ -20,167 +20,182 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link active" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="DESIGN.html">Design</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link active" href="UI.html">UI design</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
 <div class="main">
   <div class="topbar">
     <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / UI structure</div>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / UI design</div>
     <div class="topbar-meta">
       <span class="badge dot">stable docs</span>
-      <span class="badge">UI structure</span>
+      <span class="badge">UI design</span>
     </div>
   </div>
   <main class="content">
 <a class="back-home" href="index.html">← Overview</a>
 <div class="toc"><div class="toc-title">On this page</div><div class="toc">
 <ul>
-<li><a href="#ui-structure">UI structure</a><ul>
-<li><a href="#main-window">Main window</a></li>
-<li><a href="#screens">Screens</a></li>
+<li><a href="#ui-design">UI design</a><ul>
+<li><a href="#surfaces-at-a-glance">Surfaces at a glance</a></li>
+<li><a href="#main-window">Main window</a><ul>
+<li><a href="#home-status">Home / Status</a></li>
+<li><a href="#chat">Chat</a></li>
+<li><a href="#models">Models</a></li>
+<li><a href="#fleet-devices">Fleet &amp; Devices</a></li>
+<li><a href="#routing">Routing</a></li>
+<li><a href="#tasks-workers">Tasks &amp; Workers</a></li>
+<li><a href="#profiles-benchmarks">Profiles &amp; Benchmarks</a></li>
+<li><a href="#settings">Settings</a></li>
+</ul>
+</li>
 <li><a href="#tray-flyout">Tray flyout</a></li>
-<li><a href="#overlay-quick-chat-button">Overlay (Quick chat button)</a></li>
-<li><a href="#console-admin">Console (admin)</a></li>
-<li><a href="#first-run-wizard">First-run wizard</a></li>
+<li><a href="#quick-chat-overlay">Quick chat overlay</a></li>
+<li><a href="#console-management">Console (management)</a></li>
+<li><a href="#first-run">First run</a></li>
 <li><a href="#interaction-rules">Interaction rules</a></li>
 </ul>
 </li>
 </ul>
 </div>
 </div>
-<h1 id="ui-structure">UI structure</h1>
-<p>One app, four surfaces: the tray flyout, the Quick chat overlay (taskbar button), the main
-window, and the full-screen management console (taskbar button). Everything is
-reachable from the main window; the flyout and overlay are shortcuts; the
-console is the control-plane view (live when the bridge is up, demo data
-otherwise). See <code>docs/CONTROL-PLANE.md</code>.</p>
-<div class="mermaid">flowchart TB
-    Tray["Tray icon"]
-    Flyout["Tray flyout (compact)"]
-    Overlay["Quick chat overlay (taskbar button)"]
-    Main["Main window"]
-    Tray --> Flyout
-    Tray --> Overlay
-    Tray --> Main
-    Main --> Home["Home / Status"]
-    Main --> Chat["Chat"]
-    Main --> Models["Models"]
-    Main --> Fleet["Fleet & Devices"]
-    Main --> Routing["Routing"]
-    Main --> Tasks["Tasks & Workers"]
-    Main --> Profiles["Profiles & Benchmarks"]
-    Main --> Settings["Settings"]
-    Tray --> Console["Console (13 sections)"]
-</div>
-<h2 id="main-window">Main window</h2>
-<pre><code>┌────────────────────────────────────────────────────────────────────────────┐
-│  ● Aetherin      [Auto ▾]  [big ▾]        GPU · 6.1/12.2 GB · Local      │
-├─────────────┬──────────────────────────────────────────────────────────────┤
-│ Home        │  Chat                                                         │
-│ Chat        │  ┌─────────────────────────────────────────────────────────┐ │
-│ Models      │  │ you: reverse a linked list in python                     │ │
-│ Fleet       │  │                                                         │ │
-│ Routing     │  │ assistant: ...                                          │ │
-│ Tasks       │  │  ┌ routed to: big · BIG · llm-router+keyword ┐           │ │
-│ Profiles    │  │  └ 92 tok/s · 5.4 s · CUDA ──────────────────┘           │ │
-│ Settings    │  └─────────────────────────────────────────────────────────┘ │
-│             │  [ attach ] [ tools ] [ thinking ]                [ Send ]     │
-└─────────────┴──────────────────────────────────────────────────────────────┘
-</code></pre>
-<h2 id="screens">Screens</h2>
+<h1 id="ui-design">UI design</h1>
+<p>How every screen should look. Companion to <code>docs/DESIGN.md</code> (tokens,
+components, layout). This document specifies each screen's purpose,
+structure, and states — no implementation detail, no status.</p>
+<h2 id="surfaces-at-a-glance">Surfaces at a glance</h2>
 <table>
 <thead>
 <tr>
-<th>Screen</th>
-<th>Purpose</th>
-<th>Key elements</th>
+<th>Surface</th>
+<th>Entry</th>
+<th>Shape</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Home / Status</strong></td>
-<td>Orientation and first-run</td>
-<td>Hardware cards (GPU/iGPU/NPU/CPU/RAM), loaded models, running servers, privacy state, "start everything"</td>
+<td>Main window</td>
+<td>Taskbar <strong>AETHERIN</strong> / tray Open</td>
+<td>Resizable, 1180×720 max</td>
 </tr>
 <tr>
-<td><strong>Chat</strong></td>
-<td>Primary surface</td>
-<td>Streaming, stop/regenerate, history, model picker (Auto / Smart / pin), tools, attachments, thinking toggle, routing badge + "why this model"</td>
+<td>Tray flyout</td>
+<td>Tray icon</td>
+<td>420px, anchored bottom-right</td>
 </tr>
 <tr>
-<td><strong>Models</strong></td>
-<td>Model lifecycle</td>
-<td>Catalog search, downloads, installed list, role tags (<code>big</code>, <code>router</code>, <code>embedding</code>, <code>draft</code>, <code>vision</code>), quant details, context picker with VRAM estimate, override editor, API request builder</td>
+<td>Quick chat overlay</td>
+<td>Taskbar <strong>Quick chat</strong></td>
+<td><code>min(720px, 92vw)</code> centered</td>
 </tr>
 <tr>
-<td><strong>Fleet &amp; Devices</strong></td>
-<td>Compute pool</td>
-<td>Device cards (dGPU, iGPU, NPU, CPU, LAN, cloud) with health/inflight/watts; backend add/edit form; policies; <code>allow_cloud</code>; audit table</td>
+<td>Console</td>
+<td>Taskbar <strong>Console</strong></td>
+<td>Full-screen, taskbar visible</td>
 </tr>
 <tr>
-<td><strong>Routing</strong></td>
-<td>Smart routing</td>
-<td>Mode (Single / Orchestration / Policy), big + router model, classifier toggle, max chars, forced keywords, router prompt, live route test, decision log</td>
-</tr>
-<tr>
-<td><strong>Tasks &amp; Workers</strong></td>
-<td>Distributed work</td>
-<td>Worker list and registration, task submit/list, lease state and attempts, batch jobs with checkpoint resume</td>
-</tr>
-<tr>
-<td><strong>Profiles &amp; Benchmarks</strong></td>
-<td>Evidence</td>
-<td>Device profiles (tok/s, watts, fit verdict), fit report for a GGUF, run benchmark, history</td>
-</tr>
-<tr>
-<td><strong>Settings</strong></td>
-<td>Everything else</td>
-<td>Server host/port/token, autostart, theme, paths, storage, privacy defaults, updates, logs, advanced INI/TOML editors</td>
+<td>Settings</td>
+<td>Flyout gear / tray</td>
+<td>960×560 dialog</td>
 </tr>
 </tbody>
 </table>
+<p>One state object drives all of them: load, stop, download, and tier
+changes in one surface appear in the others immediately.</p>
+<h2 id="main-window">Main window</h2>
+<p>Topbar: status dot · brand · routing pill (<code>Auto ▾</code>) · pinned-model pill
+(<code>big ▾</code>) · GPU usage + net state (<code>● Local</code>).</p>
+<h3 id="home-status">Home / Status</h3>
+<p>Orientation and first run. Six hardware cards (CPU, RAM, GPU, Context,
+Server, Privacy) with measured values when available, tier estimate
+labelled as such when not. Below: recommended starter (big model,
+context, expected tok/s range) with <strong>Load recommended</strong>, <strong>Start all</strong>,
+<strong>Stop all</strong>, <strong>Re-detect hardware</strong>. Tier segmented control
+(Low / Medium / High) recomputes the recommendation.</p>
+<h3 id="chat">Chat</h3>
+<p>The primary surface. Thread bar (new, switcher, clear), message list,
+composer with tools (📎, 🛠, 💭), Send / ■ Stop.</p>
+<ul>
+<li><strong>Auto routing is the default.</strong> The pill reads <code>Auto ▾</code>; pinning a
+  model overrides the router.</li>
+<li>Every assistant turn shows the route line
+  (<code>routed to: &lt;b&gt;…&lt;/b&gt; · via · why: …</code>) and a timings line
+  (<code>92 tok/s · 5.4 s · CUDA · local</code>) from measured data.</li>
+<li>Streaming with ■ Stop; partial replies survive a stop.</li>
+<li>History persists across restarts; the empty state invites the first
+  prompt or offers <strong>Start all models</strong>.</li>
+</ul>
+<h3 id="models">Models</h3>
+<p>Installed list first (role tags <code>big</code> / <code>router</code>, quant, size, VRAM
+estimate, status chip, Load/Stop). Catalog search below for Hugging
+Face families. Downloads show progress, cancel mid-flight, and refuse
+multi-shard GGUFs with an explanation rather than a half-file.</p>
+<h3 id="fleet-devices">Fleet &amp; Devices</h3>
+<p>The compute pool. Cards per device (dGPU, iGPU, NPU, CPU, LAN peer,
+cloud) with health, inflight, watts. Backend add/edit form, policy
+selector (<code>auto</code> / <code>balanced</code> / <code>fast</code> / <code>quality</code> / <code>green</code> /
+<code>private</code> / <code>spread</code>), <code>allow_cloud</code> toggle (admin-only), audit table
+of recent decisions. <code>private</code> never selects cloud — the UI shows
+<code>blocked: cloud excluded under private policy</code> when it would.</p>
+<h3 id="routing">Routing</h3>
+<p>Mode (Single / Orchestration / Policy), big + router model pickers,
+classifier toggle, forced-keywords toggle, live route test: type a
+prompt, see <code>→ &lt;model&gt; · &lt;backend&gt; · &lt;via&gt; · why: …</code> and whether it
+was blocked. Decision log below.</p>
+<h3 id="tasks-workers">Tasks &amp; Workers</h3>
+<p>Worker registry (name, kind, capabilities, online/stale), task list
+(id, kind, state, worker, progress), submit (hash/echo kinds),
+register worker, refresh. Lease state is explicit: <code>queued</code> →
+<code>leased</code> → <code>done</code> / <code>failed</code>, attempts counted.</p>
+<h3 id="profiles-benchmarks">Profiles &amp; Benchmarks</h3>
+<p>Measured per device — never guessed from a tier. Table of profile,
+tier, model, tok/s, watts, fit verdict. <strong>Run benchmark</strong> measures a
+real short prompt against the loaded big model and reports the
+timings chunk; in demo mode it says so instead of inventing numbers.
+<strong>Fit report</strong> gives the plan for a GGUF (GPU / dual-GPU / expert
+split / mmap stream / remote / cloud).</p>
+<h3 id="settings">Settings</h3>
+<p>Privacy (<code>allow_cloud</code>), Generation (temperature, history cap),
+Behaviour (classifier, forced keywords, autostart), Environment
+(server address, quick chat, theme). Global changes need the admin
+role. Advanced INI / TOML editors live behind an explicit action.</p>
 <h2 id="tray-flyout">Tray flyout</h2>
-<pre><code>┌──────────────────────────────────────┐
-│ Aetherin                 ● Local     │
-│ big · 9B-class Q5 · 92 tok/s        │
-│ router · LFM 1.2B · 8 W             │
-│ ──────────────────────────────────── │
-│ [ Open chat ]    [ Quick chat ]      │
-│ [ Start all ]    [ Stop all ]        │
-│ ──────────────────────────────────── │
-│ Recently used models…               │
-└──────────────────────────────────────┘
-</code></pre>
-<h2 id="overlay-quick-chat-button">Overlay (Quick chat button)</h2>
-<p>Borderless spotlight chat with a model badge and streaming answer. Hides
-instead of closing and remembers the last conversation.</p>
-<h2 id="console-admin">Console (admin)</h2>
-<p>Docs-site shell (264px sidebar, breadcrumb topbar, 1024px content,
-off-canvas ≤900px). Sections: Overview, Home / Status, Chat, Models,
-Hub &amp; Downloads, Service, Fleet &amp; Devices, Routing, Tasks &amp; Workers,
-Profiles &amp; Benchmarks, Users &amp; Roles, Settings, Audit log. Fleet /
-Tasks / Routing read live control-plane data (<code>/api/fleet</code>, <code>/api/workers</code>,
-<code>/api/tasks</code>, <code>/api/fleet/decide</code>) when the bridge is up; otherwise
-static demo rows. Roles (admin/operator/viewer) are a local demo gate,
-not authentication. A standalone fake-data preview lives at
-<code>prototype/dummy.html</code>.</p>
-<h2 id="first-run-wizard">First-run wizard</h2>
+<p>Brand header → installed models (tile, name, meta, run dot) →
+<strong>Browse more</strong> → catalog families → Hub search → version footer.
+Start/Stop all, Open chat, Quick chat. Banners (e.g. update) dismiss
+with one click.</p>
+<h2 id="quick-chat-overlay">Quick chat overlay</h2>
+<p>Spotlight: one question, one streaming answer, provenance under it.
+Hides on <code>Esc</code> or deactivation — never closes the conversation.
+Header chip shows the loaded model or amber "No model".</p>
+<h2 id="console-management">Console (management)</h2>
+<p>Docs-site shell: 264px sidebar (brand, filter, grouped nav), sticky
+breadcrumb topbar, 1024px centered content, off-canvas ≤900px. Taskbar
+stays visible. Sections, in order: Overview, Home / Status, Chat,
+Models, Hub &amp; Downloads, Service, Fleet &amp; Devices, Routing, Tasks &amp;
+Workers, Profiles &amp; Benchmarks, Users &amp; Roles, Settings, Audit log.</p>
+<p>Fleet / Tasks / Routing show live control-plane data when the bridge
+is up, static demo rows otherwise. Roles (admin / operator / viewer)
+are a local demo gate: viewer is read-only, admin-only for
+<code>allow_cloud</code>, temperature, and audit purge. The audit log is
+exportable and capped at 200 entries.</p>
+<h2 id="first-run">First run</h2>
 <ol>
-<li>Detect hardware.</li>
-<li>Recommend a starter set (a big model that fits + a tiny router).</li>
+<li>Detect hardware (measured, not guessed).</li>
+<li>Recommend a starter set — a big model that fits + a tiny router.</li>
 <li>Download with progress.</li>
-<li>Start servers and run a smoke prompt.</li>
-<li>Done: tray, overlay and chat are ready.</li>
+<li>Start servers, run a smoke prompt.</li>
+<li>Tray, overlay, and chat are ready.</li>
 </ol>
 <h2 id="interaction-rules">Interaction rules</h2>
 <ul>
-<li>One primary action per screen; advanced settings live behind "Advanced".</li>
+<li>One primary action per screen; advanced settings behind "Advanced".</li>
 <li>Every answer shows provenance (backend, model, local/cloud).</li>
-<li>Errors always say what to do next (for example a port conflict offers to
-  stop the conflicting service or change the port).</li>
+<li>Errors always say what to do next (a port conflict offers to stop
+  the conflicting service or change the port).</li>
 <li>Keyboard-first: every main flow works without a mouse.</li>
+<li>Demo mode is labelled everywhere it would invent data.</li>
 </ul>
   </main>
   <footer class="footer">

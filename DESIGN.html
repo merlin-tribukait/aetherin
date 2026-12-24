@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design system · Aetherin</title>
+<title>Design · Aetherin</title>
 <meta name="description" content="Aetherin documentation">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
 <link rel="stylesheet" href="assets/css/aetherin.css">
@@ -20,39 +20,99 @@
   <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
   <nav id="nav">
   <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
-<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CONTROL-PLANE.html">Control plane — plan &amp; prototype</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link active" href="DESIGN.html">Design system</a><a class="nav-link" href="IDEAS.html">Ideas — the whole picture in one place</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link active" href="DESIGN.html">Design</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI design</a></div>
   </nav>
 </aside>
 <div class="scrim" id="scrim"></div>
 <div class="main">
   <div class="topbar">
     <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Design system</div>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Design</div>
     <div class="topbar-meta">
       <span class="badge dot">stable docs</span>
-      <span class="badge">Design system</span>
+      <span class="badge">Design</span>
     </div>
   </div>
   <main class="content">
 <a class="back-home" href="index.html">← Overview</a>
 <div class="toc"><div class="toc-title">On this page</div><div class="toc">
 <ul>
-<li><a href="#design-system">Design system</a><ul>
-<li><a href="#tokens">Tokens</a></li>
+<li><a href="#design">Design</a><ul>
+<li><a href="#1-identity">1. Identity</a></li>
+<li><a href="#2-tokens">2. Tokens</a><ul>
+<li><a href="#color">Color</a></li>
+<li><a href="#spacing-radius-shadow">Spacing, radius, shadow</a></li>
 <li><a href="#typography">Typography</a></li>
-<li><a href="#rules">Rules</a></li>
-<li><a href="#docs-site-mapping">Docs site mapping</a></li>
-<li><a href="#brand-and-logo">Brand and logo</a></li>
-<li><a href="#where-the-design-sources-live">Where the design sources live</a></li>
+</ul>
+</li>
+<li><a href="#3-rules">3. Rules</a></li>
+<li><a href="#4-layout">4. Layout</a><ul>
+<li><a href="#main-window-desktop">Main window (desktop)</a></li>
+<li><a href="#tray-flyout">Tray flyout</a></li>
+<li><a href="#quick-chat-overlay">Quick chat overlay</a></li>
+<li><a href="#console-management">Console (management)</a></li>
+<li><a href="#taskbar">Taskbar</a></li>
+</ul>
+</li>
+<li><a href="#5-components">5. Components</a><ul>
+<li><a href="#chat-bubbles">Chat bubbles</a></li>
+<li><a href="#buttons">Buttons</a></li>
+<li><a href="#chips-cards-panels-tables">Chips, cards, panels, tables</a></li>
+<li><a href="#model-rows">Model rows</a></li>
+<li><a href="#status-dot">Status dot</a></li>
+</ul>
+</li>
+<li><a href="#6-states">6. States</a></li>
+<li><a href="#7-motion">7. Motion</a></li>
+<li><a href="#8-responsive">8. Responsive</a></li>
+<li><a href="#9-surfaces-map">9. Surfaces map</a></li>
+<li><a href="#10-what-the-design-refuses">10. What the design refuses</a></li>
 </ul>
 </li>
 </ul>
 </div>
 </div>
-<h1 id="design-system">Design system</h1>
-<p>Sourced from <code>aetherin-hq/design</code> (canonical). This document is the digest used
-by the docs site; the design repository is the source of truth.</p>
-<h2 id="tokens">Tokens</h2>
+<h1 id="design">Design</h1>
+<p>Aetherin is a local-first LLM app. One interface, one accent, one
+provenance line per answer. This document is the design spec: how every
+surface should look, how components behave, and what the states are.
+Implementation status is not tracked here — this describes the target,
+not the code.</p>
+<h2 id="1-identity">1. Identity</h2>
+<p>The dimensional crest is the product identity. Signal cyan (<code>#38E8FF</code>)
+is the primary channel, relay violet (<code>#8B6BFF</code>) the secondary. The
+crest's void (<code>#04060C</code>) is the page background; panels raise through
+<code>#0A101D</code> → <code>#0F1829</code> → <code>#1C2A44</code>. Everything else is text, border, or
+status.</p>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assets/brand/aetherin-crest.svg</code></td>
+<td>Primary logo, window headers, sidebar brand mark</td>
+</tr>
+<tr>
+<td><code>assets/brand/aetherin-full.png</code></td>
+<td>Crest with wordmark, portal / social</td>
+</tr>
+<tr>
+<td><code>favicon.svg</code></td>
+<td>Site favicon</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>#FF6901</code> orange belongs to the Merlin brand (shared with the
+design repo's Aetheris entry) and is <strong>not</strong> used here. Games Reborn is
+ruby red. Aetherin is cyan → violet, always.</p>
+<h2 id="2-tokens">2. Tokens</h2>
+<p>Source of truth: <code>assets/css/aetherin.css</code> <code>:root</code>. Values below are
+the contract; code maps onto these names, never raw hexes.</p>
+<h3 id="color">Color</h3>
 <table>
 <thead>
 <tr>
@@ -65,42 +125,52 @@ by the docs site; the design repository is the source of truth.</p>
 <tr>
 <td><code>--ax-accent</code></td>
 <td><code>#38E8FF</code></td>
-<td>CTAs, links, focus rings, active states</td>
+<td>CTAs, links, focus rings, active states, the signal channel</td>
 </tr>
 <tr>
 <td><code>--ax-accent-hover</code></td>
 <td><code>#73C8FF</code></td>
-<td>Hover</td>
+<td>Hover on accent elements</td>
+</tr>
+<tr>
+<td><code>--ax-accent-glow</code></td>
+<td><code>rgba(56,232,255,.25)</code></td>
+<td>Focus glow, selected card halo</td>
 </tr>
 <tr>
 <td><code>--ax-accent-subtle</code></td>
-<td><code>rgba(255,105,1,.1)</code></td>
-<td>Active nav, selected rows</td>
+<td><code>rgba(56,232,255,.10)</code></td>
+<td>Active nav, selected rows, user bubbles</td>
+</tr>
+<tr>
+<td><code>--ax-accent-2</code></td>
+<td><code>#8B6BFF</code></td>
+<td>Relay violet — secondary signal, routing "why" text</td>
 </tr>
 <tr>
 <td><code>--ax-bg</code></td>
 <td><code>#04060C</code></td>
-<td>Page background</td>
+<td>Page / window background (the void)</td>
 </tr>
 <tr>
 <td><code>--ax-bg-subtle</code></td>
 <td><code>#0A101D</code></td>
-<td>Sidebar</td>
+<td>Sidebar, flyout, overlay card</td>
 </tr>
 <tr>
 <td><code>--ax-surface-1</code></td>
 <td><code>#0F1829</code></td>
-<td>Cards, code blocks</td>
+<td>Cards, assistant bubbles, inputs</td>
 </tr>
 <tr>
 <td><code>--ax-surface-2</code></td>
 <td><code>#0F1829</code></td>
-<td>Inputs, inline code</td>
+<td>Inline code, raised rows</td>
 </tr>
 <tr>
 <td><code>--ax-surface-3</code></td>
 <td><code>#1C2A44</code></td>
-<td>Raised elements</td>
+<td>Progress tracks, raised elements</td>
 </tr>
 <tr>
 <td><code>--ax-border-subdued</code></td>
@@ -113,29 +183,39 @@ by the docs site; the design repository is the source of truth.</p>
 <td>Inputs, outlines</td>
 </tr>
 <tr>
+<td><code>--ax-border-strong</code></td>
+<td><code>#52617A</code></td>
+<td>Window / modal borders</td>
+</tr>
+<tr>
 <td><code>--ax-text-1</code></td>
 <td><code>#E8EEFA</code></td>
-<td>Primary text</td>
+<td>Primary text (ice)</td>
 </tr>
 <tr>
 <td><code>--ax-text-2</code></td>
 <td><code>#8A97B3</code></td>
-<td>Secondary</td>
+<td>Secondary text</td>
 </tr>
 <tr>
 <td><code>--ax-text-3</code></td>
 <td><code>#52617A</code></td>
-<td>Muted</td>
+<td>Muted, mono labels</td>
+</tr>
+<tr>
+<td><code>--ax-text-inverse</code></td>
+<td><code>#04060C</code></td>
+<td>Text on accent fills</td>
 </tr>
 <tr>
 <td><code>--ax-success</code></td>
 <td><code>#10B981</code></td>
-<td>Success</td>
+<td>Healthy, loaded, done</td>
 </tr>
 <tr>
 <td><code>--ax-warning</code></td>
 <td><code>#F59E0B</code></td>
-<td>Warning</td>
+<td>Loading, tight VRAM, stale</td>
 </tr>
 <tr>
 <td><code>--ax-danger</code></td>
@@ -145,131 +225,318 @@ by the docs site; the design repository is the source of truth.</p>
 <tr>
 <td><code>--ax-info</code></td>
 <td><code>#38E8FF</code></td>
-<td>Info</td>
+<td>Informational</td>
+</tr>
+<tr>
+<td><code>--ax-brand-alloy</code></td>
+<td><code>#A8B4CB</code></td>
+<td>Crest alloy shell only</td>
 </tr>
 </tbody>
 </table>
-<p>Spacing is a 4px grid (<code>--space-1</code> = 4px ... <code>--space-16</code> = 64px). Radii:
-4 / 6 / 8 / 12 / 16 / full. Shadows: sm/md/lg.</p>
-<h2 id="typography">Typography</h2>
+<h3 id="spacing-radius-shadow">Spacing, radius, shadow</h3>
+<ul>
+<li><strong>Spacing — 4px grid only.</strong> <code>--space-1</code> 4 · <code>--space-2</code> 8 ·
+  <code>--space-3</code> 12 · <code>--space-4</code> 16 · <code>--space-5</code> 20 · <code>--space-6</code> 24 ·
+  <code>--space-8</code> 32 · <code>--space-10</code> 40 · <code>--space-12</code> 48 · <code>--space-16</code> 64.</li>
+<li><strong>Radius.</strong> <code>--radius-xs</code> 4 · <code>--radius-sm</code> 6 · <code>--radius-md</code> 8 ·
+  <code>--radius-lg</code> 12 · <code>--radius-xl</code> 16 · <code>--radius-full</code> 9999 (chips,
+  pills, progress). Bubbles use <code>radius-lg</code> with one square corner
+  (see §5).</li>
+<li><strong>Shadow.</strong> <code>--shadow-sm</code> 0 1px 2px / 40% · <code>--shadow-md</code> 0 4px 12 /
+  50% · <code>--shadow-lg</code> 0 12px 32 / 60%. Windows and modals use
+  <code>--shadow-lg</code> plus a 1px border — never blur.</li>
+<li><strong>Sidebar width.</strong> <code>--sidebar-w</code> 264px. Content column 1024px
+  centered; 1100px cap for large displays.</li>
+</ul>
+<h3 id="typography">Typography</h3>
 <table>
 <thead>
 <tr>
 <th>Role</th>
 <th>Font</th>
-<th>Notes</th>
+<th>Size / weight</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Headings</td>
+<td>Display / headings</td>
 <td><code>darkerGrotesque</code></td>
-<td>Display, tight line height</td>
+<td>700, tight line-height</td>
 </tr>
 <tr>
 <td>Body / UI</td>
 <td><code>archivo</code></td>
-<td>15px base, 1.6 line height</td>
+<td>15px, 1.6 line-height</td>
 </tr>
 <tr>
-<td>Code / labels</td>
+<td>Code / labels / provenance</td>
 <td><code>berkeleyMono</code></td>
-<td>Small caps labels, code</td>
-</tr>
-<tr>
-<td>Max families</td>
-<td>3</td>
-<td>Never introduce another font</td>
+<td>11–12px, uppercase + letter-spacing for labels</td>
 </tr>
 </tbody>
 </table>
-<h2 id="rules">Rules</h2>
-<p>Do:
-- Use <code>#38E8FF</code> for interactive elements.
-- Use the 4px grid for every margin, padding and gap.
-- Use the radius and shadow scales, never arbitrary values.
-- Respect <code>prefers-reduced-motion</code>; motion is 150-300ms for micro-interactions.
-- Keep one accent; hierarchy comes from size, weight and color opacity.</p>
-<p>Don't:
-- Don't add colors outside the palette; extend the tokens first.
-- Don't add font families.
-- Don't use blur or backdrop-blur effects.
-- Don't zebra-stripe tables or lists.
-- Don't duplicate component patterns.</p>
-<h2 id="docs-site-mapping">Docs site mapping</h2>
-<p><code>assets/css/aetherin.css</code> implements this digest for the generated docs site:
-fixed sidebar with brand mark and grouped nav, sticky top bar with breadcrumbs
-and badges, 1024px content column, styled tables/code/blockquotes, Mermaid
-diagrams on surface cards, and a responsive fallback below 900px.</p>
-<h2 id="brand-and-logo">Brand and logo</h2>
-<p>Canonical palette: <code>brand_tokens.css</code> / <code>brand_tokens.json</code> in <code>aetherin-hq/design/DESIGN-Collection/04-Aetherin/06_design_tokens/</code> (void <code>#04060C</code>, panel <code>#0A101D</code>, raised <code>#0F1829</code>, edge <code>#1C2A44</code>, ice <code>#E8EEFA</code>, muted <code>#8A97B3</code>, signal cyan <code>#38E8FF</code>, relay violet <code>#8B6BFF</code>). Status: success <code>#10B981</code>, warning <code>#F59E0B</code>, danger <code>#EF4444</code>. <code>assets/css/aetherin.css</code> and <code>prototype/index.html</code> map these onto the <code>--ax-*</code> tokens; the native app uses the same hexes in <code>App.xaml</code> / <code>ServerStatusPresentation.cs</code>.</p>
-<p>The canonical Aetherin logo is the <strong>dimensional crest</strong> (<code>assets/brand/</code>):</p>
-<table>
-<thead>
-<tr>
-<th>Asset</th>
-<th>Source</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>aetherin-crest.svg</code></td>
-<td><code>/var/www/coming-soon/aetherin/logo.svg</code> on the Aetherin VPS (aetherin.org)</td>
-<td>Primary logo, docs sidebar brand mark</td>
-</tr>
-<tr>
-<td><code>favicon.svg</code></td>
-<td><code>/var/www/coming-soon/aetherin/favicon.svg</code></td>
-<td>Site favicon</td>
-</tr>
-<tr>
-<td><code>aetherin-full.png</code></td>
-<td><code>aetherin.org/assets/aetherin-full.png</code></td>
-<td>Crest with wordmark, portal/social</td>
-</tr>
-</tbody>
-</table>
-<p>Crest palette (the Aetherin project identity used by the docs site):</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>Value</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--ax-accent</code></td>
-<td><code>#38E8FF</code> (cyan signal channel)</td>
-</tr>
-<tr>
-<td><code>--ax-accent-hover</code></td>
-<td><code>#73C8FF</code></td>
-</tr>
-<tr>
-<td><code>--ax-accent-2</code></td>
-<td><code>#8B6BFF</code> (violet signal channel)</td>
-</tr>
-<tr>
-<td><code>--ax-brand-alloy</code></td>
-<td><code>#A8B4CB</code> (alloy shell)</td>
-</tr>
-</tbody>
-</table>
-<p>Note: <code>DESIGNs/projects/aetheris/tokens/tokens.json</code> declares <code>#FF6901</code> as the
-Aetheris accent (shared with the Merlin brand), and Games Reborn is ruby red
-(<code>#b81414</code> / <code>#ff263b</code>). The Aetherin identity used here is the crest's
-cyan/violet, not either of those.</p>
-<h2 id="where-the-design-sources-live">Where the design sources live</h2>
-<p>In the <code>aetherin-hq/design</code> checkout:</p>
+<p>Three font families maximum. No new fonts, ever.</p>
+<h2 id="3-rules">3. Rules</h2>
+<p><strong>Do</strong></p>
 <ul>
-<li><code>DESIGNs/static/system.css</code> - full token set and components.</li>
-<li><code>DESIGNs/static/fonts/</code> - the woff2 fonts copied into <code>assets/fonts/</code>.</li>
-<li><code>DESIGNs/projects/aetheris/docs/references/</code> - DESIGN.md, COMPONENTS.md,
-  INTERACTIONS.md, LAYOUT.md, VISUAL_GUIDE.md.</li>
-<li><code>DESIGN-Collection/02-Merlin-Tribukait/06_design_tokens/</code> - brand tokens
-  (CSS, JSON, Tailwind preset).</li>
+<li>One accent. Hierarchy comes from size, weight, and color opacity —
+  not from new colors.</li>
+<li>Accent only on interactive elements and the active state.</li>
+<li>150–300ms micro-interactions; respect <code>prefers-reduced-motion</code>.</li>
+<li>Focus ring: 2px accent outline, 2px offset.</li>
+<li>Every answer carries a provenance line (see §5).</li>
+<li>Errors always say what to do next.</li>
+</ul>
+<p><strong>Don't</strong></p>
+<ul>
+<li>No colors outside the palette — extend the tokens first.</li>
+<li>No blur / backdrop-blur anywhere (Mica is a platform effect, not a
+  CSS blur; the prototype is flat).</li>
+<li>No zebra striping in tables or lists.</li>
+<li>No duplicate component patterns — one button, one card, one chip.</li>
+<li>No arbitrary spacing or radii — use the scales.</li>
+<li>No marketing numbers. Speeds and fit verdicts are measured on the
+  actual machine or not shown.</li>
+</ul>
+<h2 id="4-layout">4. Layout</h2>
+<h3 id="main-window-desktop">Main window (desktop)</h3>
+<pre><code>┌────────────────────────────────────────────────────────────────────┐
+│  ● Aetherin   [Auto ▾] [big ▾]        GPU · 6.1/12.2 GB · Local   │
+├──────────────┬─────────────────────────────────────────────────────┤
+│ Home         │  Chat                                               │
+│ Chat         │  ┌───────────────────────────────────────────────┐ │
+│ Models       │  │  you: …                                       │ │
+│ Fleet        │  │                                               │ │
+│ Routing      │  │  ┌─ assistant bubble ───────────────────────┐ │ │
+│ Tasks        │  │  │  reply text                             │ │ │
+│ Profiles     │  │  │  routed to: big · BIG · llm-router+key  │ │ │
+│ Settings     │  │  │  92 tok/s · 5.4 s · CUDA · local        │ │ │
+│              │  │  └──────────────────────────────────────────┘ │ │
+│              │  └───────────────────────────────────────────────┘ │
+│              │  [ 📎 ] [ 🛠 ] [ 💭 ]            [ Send ]         │
+└──────────────┴────────────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li>Nav: 212px, left border on the active item, accent-subtle fill.</li>
+<li>Topbar: status dot, brand, routing-mode pill, pinned-model pill,
+  GPU + net state at right.</li>
+<li>Views scroll independently; the composer is pinned at the bottom.</li>
+<li>≤900px: nav becomes an off-canvas drawer behind a hamburger; scrim
+  only at ≤900px.</li>
+</ul>
+<h3 id="tray-flyout">Tray flyout</h3>
+<p>Compact, anchored bottom-right above the taskbar, 420px wide:</p>
+<pre><code>┌──────────────────────────────────────┐
+│ Aetherin                 ● Local     │
+│ big · 9B-class Q5 · 92 tok/s        │
+│ router · LFM 1.2B · 8 W             │
+│ ──────────────────────────────────── │
+│ [ Open chat ]    [ Quick chat ]      │
+│ [ Start all ]    [ Stop all ]        │
+│ ──────────────────────────────────── │
+│ Recently used models…               │
+│ ──────────────────────────────────── │
+│ Hub search                          │
+│ [ Search Hugging Face models… ]      │
+│ Browse more                         │
+│ ──────────────────────────────────── │
+│ Aetherin 0.1.0 · llama.cpp bXXXX    │
+└──────────────────────────────────────┘
+</code></pre>
+<p>Model rows: tile (initial, gradient surface), name, mono meta line
+(role · quant · size), load/stop action. Running rows get a green dot
+on the tile.</p>
+<h3 id="quick-chat-overlay">Quick chat overlay</h3>
+<p>Borderless spotlight card, centered, <code>min(720px, 92vw)</code>. Header: crest,
+model chip (status dot + model name, amber when nothing is loaded).
+Body: one question, one streaming answer, provenance under it.
+Footer: composer + hint. Hides on <code>Esc</code> or deactivation — never closes
+the conversation; the thread survives.</p>
+<h3 id="console-management">Console (management)</h3>
+<p>Docs-site shell, taskbar-visible: 264px sidebar (brand, filter,
+grouped nav), sticky breadcrumb topbar with signal gradient, 1024px
+centered content, off-canvas sidebar ≤900px. Sections:</p>
+<p>Overview · Home / Status · Chat · Models · Hub &amp; Downloads · Service ·
+Fleet &amp; Devices · Routing · Tasks &amp; Workers · Profiles &amp; Benchmarks ·
+Users &amp; Roles · Settings · Audit log</p>
+<p>The console is a view over the same state — Home/Chat/Models/Hub
+mirror the main window; Fleet/Routing/Tasks/Profiles are the
+management surfaces. Role gate (admin/operator/viewer) is a local
+demo gate, not authentication.</p>
+<h3 id="taskbar">Taskbar</h3>
+<p>44px strip: AETHERIN (main window) · Console · Quick chat · tray icon
+(right). Three explicit buttons — no global hotkeys in the web build.</p>
+<h2 id="5-components">5. Components</h2>
+<h3 id="chat-bubbles">Chat bubbles</h3>
+<ul>
+<li><strong>User</strong> — right-aligned, max 82%, <code>surface-1</code> → accent-subtle fill,
+  1px accent border, <code>radius-lg</code> with the bottom-right corner square.</li>
+<li><strong>Assistant</strong> — left-aligned, max 82%, <code>surface-1</code>, subtle border,
+  top-left corner square.</li>
+<li><strong>Who line</strong> — mono, uppercase, <code>text-3</code>: <code>You</code> / <code>Aetherin · Auto</code>.</li>
+<li><strong>Body</strong> — 1.55 line-height, word-break. Markdown rendered (headings,
+  lists, code, tables, blockquotes, links in accent).</li>
+<li><strong>Route line</strong> — dashed top border, mono 12px:
+  <code>routed to: &lt;b&gt;big · BIG&lt;/b&gt; · llm-router+keyword · &lt;span class="why"&gt;why: forced keyword: code&lt;/span&gt;</code>
+  The <code>why</code> span is violet (<code>--ax-accent-2</code>).</li>
+<li><strong>Timings line</strong> — below the route line:
+  <code>92 tok/s · 5.4 s · CUDA · local</code> (measured from the stream's
+  timings chunk; never estimated).</li>
+<li><strong>Typing indicator</strong> — three accent dots, 1s pulse, staggered 0.15s.</li>
+<li><strong>Stop</strong> — <code>■ Stop</code> button appears only while streaming; cancelling
+  keeps the partial reply and marks it <code>stopped · partial</code>.</li>
+<li><strong>Empty state</strong> — dashed-border note with a primary action
+  ("Start all models"), never bare text.</li>
+</ul>
+<h3 id="buttons">Buttons</h3>
+<ul>
+<li><code>.btn</code> — surface-2 fill, border, 13.5px, 8px radius.</li>
+<li><code>.btn.primary</code> — accent fill, inverse text.</li>
+<li><code>.btn.danger</code> — border turns danger on hover.</li>
+<li><code>.btn.sm</code> — 5×11px padding, 12.5px.</li>
+<li>Disabled: 45% opacity, no pointer. <code>lock()</code> state disables with a
+  title explaining the required role.</li>
+</ul>
+<h3 id="chips-cards-panels-tables">Chips, cards, panels, tables</h3>
+<ul>
+<li><strong>Chip</strong> — mono 11px pill; <code>.ok</code> success, <code>.warn</code> warning, <code>.cy</code>
+  accent. Status only.</li>
+<li><strong>Card</strong> — <code>surface-1</code>, subtle border, <code>radius-lg</code>, 14×16 padding.
+  Header in mono uppercase <code>text-3</code>; <code>.big</code> in 26px heading font.</li>
+<li><strong>Panel</strong> — card with a mono uppercase title and a row body.</li>
+<li><strong>KPI</strong> — card with a 26px number and a muted sub-line.</li>
+<li><strong>Table</strong> — 13.5px, mono header uppercase 11px <code>text-3</code>, row
+  dividers <code>border-subdued</code>, first column <code>text-1</code>. No zebra rows.</li>
+<li><strong>Progress</strong> — 6px track (<code>surface-3</code>), accent → violet gradient fill.</li>
+<li><strong>Segmented control</strong> — pill container, active segment accent fill.</li>
+<li><strong>Inputs</strong> — <code>surface-1</code> fill, border, 9–12px padding; focus turns
+  border accent. Search inputs max-width 420px.</li>
+</ul>
+<h3 id="model-rows">Model rows</h3>
+<p>Tile (36px, initial letter, surface gradient), name (600), mono meta
+(role chip · quant · size), action button right. Running state: green
+dot on the tile. Loading: spinner ring. Failed: danger border + reason.</p>
+<h3 id="status-dot">Status dot</h3>
+<p>8–9px circle: green <code>success</code> (running/healthy), amber <code>warning</code>
+(loading/unhealthy), grey <code>text-3</code> (unknown). Always paired with text
+— never color alone.</p>
+<h2 id="6-states">6. States</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Look</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>loaded</code></td>
+<td>green chip</td>
+<td>Model resident in a child process</td>
+</tr>
+<tr>
+<td><code>loading</code></td>
+<td>amber chip + ring</td>
+<td>Load in progress</td>
+</tr>
+<tr>
+<td><code>unloaded</code></td>
+<td>neutral chip</td>
+<td>Installed, not resident</td>
+</tr>
+<tr>
+<td><code>sleeping</code></td>
+<td>neutral chip</td>
+<td>Idle-freed, wakes on next request</td>
+</tr>
+<tr>
+<td><code>downloading</code></td>
+<td>progress bar</td>
+<td>Fetching from Hub</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>danger chip + reason</td>
+<td>Load crashed (exit code shown)</td>
+</tr>
+<tr>
+<td><code>unreachable</code></td>
+<td>amber chip</td>
+<td>Bridge / llama-server down → demo mode</td>
+</tr>
+<tr>
+<td><code>demo</code></td>
+<td>badge in topbar</td>
+<td>No backend; canned replies, no numbers</td>
+</tr>
+</tbody>
+</table>
+<p>Demo and live share one UI. Demo marks itself everywhere it would
+otherwise invent data: canned replies say "demo reply · no server",
+benchmarks say they need the live bridge, fleet cards fall back to
+tier estimates labelled as such.</p>
+<h2 id="7-motion">7. Motion</h2>
+<ul>
+<li>Typing dots: 1s pulse, staggered.</li>
+<li>Windows/modals: fade + scale from 0.97.</li>
+<li>Micro-interactions: 150–300ms, <code>prefers-reduced-motion</code> disables.</li>
+<li>Progress bars: 0.3s width transition.</li>
+<li>No parallax, no ambient animation, no blur.</li>
+</ul>
+<h2 id="8-responsive">8. Responsive</h2>
+<ul>
+<li>≤900px: console sidebar off-canvas (hamburger + scrim); main window
+  nav collapses to drawer.</li>
+<li>≤760px: bottom nav replaces the sidebar; flyout becomes a bottom
+  sheet; composer and touch targets ≥44px.</li>
+<li>Content never exceeds 1100px; large displays keep the same measure.</li>
+</ul>
+<h2 id="9-surfaces-map">9. Surfaces map</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Shape</th>
+<th>Entry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main window</td>
+<td>Resizable, 1180×720 max, nav + view</td>
+<td>Taskbar AETHERIN / tray Open</td>
+</tr>
+<tr>
+<td>Tray flyout</td>
+<td>420px, anchored bottom-right</td>
+<td>Tray icon</td>
+</tr>
+<tr>
+<td>Quick chat overlay</td>
+<td><code>min(720px, 92vw)</code> centered</td>
+<td>Quick chat button</td>
+</tr>
+<tr>
+<td>Console</td>
+<td>Full-screen, taskbar visible, 1024px content</td>
+<td>Console button</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>Dialog, 960×560, nav pages</td>
+<td>Flyout gear / tray</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-what-the-design-refuses">10. What the design refuses</h2>
+<ul>
+<li>Website-hosted management. The console is a local view.</li>
+<li>A second store. Console and main window share one state object.</li>
+<li>Marketing numbers. Speeds, fit verdicts, and watts are measured or
+  labelled as estimates.</li>
+<li>Native mobile apps. The web shell is the mobile surface.</li>
 </ul>
   </main>
   <footer class="footer">
