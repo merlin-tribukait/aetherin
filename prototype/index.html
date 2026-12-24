@@ -20,11 +20,13 @@
 @font-face{font-family:'berkeleyMono';src:url('../assets/fonts/berkeleyMono-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'berkeleyMono';src:url('../assets/fonts/berkeleyMono-700.woff2') format('woff2');font-weight:700;font-display:swap}
 :root{
+  /* Synced from refs/design/.../06_design_tokens/brand_tokens.css (--aetherin-*);
+     --ax-* aliases must not drift from the canonical values. */
   --ax-accent:#38E8FF; --ax-accent-hover:#73C8FF; --ax-accent-glow:rgba(56,232,255,.25);
   --ax-accent-subtle:rgba(56,232,255,.10); --ax-accent-2:#8B6BFF;
-  --ax-bg:#0B0D0E; --ax-bg-subtle:#0F1214; --ax-surface-1:#14171A; --ax-surface-2:#1B2024; --ax-surface-3:#242B30;
-  --ax-border-subdued:#1E2429; --ax-border:#2A333C; --ax-border-strong:#404D59;
-  --ax-text-1:#F4F5F6; --ax-text-2:#8E98A3; --ax-text-3:#58636E; --ax-text-inverse:#0B0D0E;
+  --ax-bg:#04060C; --ax-bg-subtle:#0A101D; --ax-surface-1:#0F1829; --ax-surface-2:#1C2A44; --ax-surface-3:#1C2A44;
+  --ax-border-subdued:#1C2A44; --ax-border:#1C2A44; --ax-border-strong:#2A3D63;
+  --ax-text-1:#E8EEFA; --ax-text-2:#8A97B3; --ax-text-3:#5A6A8C; --ax-text-inverse:#04060C;
   --ax-success:#10B981; --ax-warning:#F59E0B; --ax-danger:#EF4444; --ax-info:#0EA5E9;
   --font-sans:'archivo',-apple-system,'Segoe UI',Roboto,sans-serif;
   --font-heading:'darkerGrotesque',-apple-system,'Segoe UI',sans-serif;
@@ -225,6 +227,34 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .ov-hint{padding:0 16px 14px;font:11.5px var(--font-mono);color:var(--ax-text-3)}
 .empty{color:var(--ax-text-3);font-size:13.5px}
 .bottom-nav{display:none}
+.platform-bar{display:flex;gap:4px;margin-left:8px}
+.platform-bar button{padding:4px 9px;border:1px solid var(--ax-border);border-radius:var(--radius-md);background:transparent;color:var(--ax-text-2);font:600 11.5px var(--font-sans);cursor:pointer}
+.platform-bar button.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent);color:var(--ax-text-1)}
+/* Preview modes: the switcher forces a layout by class, independent of the
+   viewport, so desktop/tablet/phone can be compared side by side. */
+body.platform-phone #mainWin{width:min(420px,94vw);height:min(840px,92vh)}
+body.platform-phone .nav{display:none}
+body.platform-phone .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);background:rgba(15,18,20,.97);border-top:1px solid var(--ax-border-subtle);z-index:70}
+body.platform-phone .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;color:var(--ax-text-2);padding:6px 4px;min-height:44px}
+body.platform-phone .bottom-nav button span{font:600 11px var(--font-sans);letter-spacing:.04em}
+body.platform-phone .bottom-nav button.on{color:var(--ax-accent)}
+body.platform-phone .taskbar{display:none}
+body.platform-phone .stage{inset:0 0 60px}
+body.platform-phone .hint{display:none}
+body.platform-phone .content .topbar{flex-wrap:wrap}
+body.platform-phone .msg{max-width:92%}
+body.platform-phone .composer{padding:10px 12px calc(12px + env(safe-area-inset-bottom, 0px))}
+body.platform-phone .send{padding:10px 16px;min-height:44px}
+body.platform-phone .composer input,.ov-foot input{min-height:44px;font-size:16px}
+body.platform-phone .nav button,.btn,.icon-btn{min-height:44px}
+body.platform-phone #flyout{right:8px;left:8px;width:auto;bottom:calc(60px + env(safe-area-inset-bottom, 0px))}
+body.platform-phone .ov-card{width:min(420px, calc(100vw - 24px))}
+body.platform-tablet #mainWin{width:min(900px,94vw);height:min(760px,90vh)}
+body.platform-tablet .nav button{min-height:44px}
+body.platform-tablet .composer input,.ov-foot input{min-height:44px;font-size:16px}
+body.platform-desktop #mainWin{width:min(1180px,94vw);height:min(720px,86vh)}
+body.platform-desktop .nav{display:flex}
+body.platform-desktop .bottom-nav{display:none}
 @media (max-width:760px){
   .nav{display:none} #mainWin{width:97vw;height:88vh} #flyout{width:min(420px,94vw)}
   /* Bottom nav replaces the hidden sidebar on phone/tablet */
@@ -255,6 +285,11 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
     <div class="titlebar">
       <img class="crest" src="../assets/brand/aetherin-crest.svg" alt="">
       <span class="t">Aetherin<small>main window · prototype</small></span>
+      <div class="platform-bar" role="group" aria-label="Platform preview">
+        <button data-platform="desktop" type="button" class="on">Desktop</button>
+        <button data-platform="tablet" type="button">Tablet</button>
+        <button data-platform="phone" type="button">Phone</button>
+      </div>
       <div class="wctl">
         <button aria-label="Minimise">—</button><button aria-label="Maximise">▢</button>
         <button class="close" id="winClose" aria-label="Close">✕</button>
@@ -731,6 +766,11 @@ $("#winClose").addEventListener("click", () => { $("#mainWin").classList.add("hi
 document.querySelector('.wctl button[aria-label="Minimise"]')?.addEventListener("click", () => { $("#mainWin").classList.add("hidden"); $("#launchBtn").classList.remove("on"); });
 document.querySelector('.wctl button[aria-label="Maximise"]')?.addEventListener("click", () => { $("#mainWin").classList.toggle("hidden"); $("#launchBtn").classList.toggle("on", !$("#mainWin").classList.contains("hidden")); });
 $("#cloudPicker")?.addEventListener("change", e => { state.cloudPinned = e.target.value; saveSettings(); });
+document.querySelectorAll(".platform-bar button").forEach(btn => btn.addEventListener("click", () => {
+  document.body.classList.remove("platform-desktop", "platform-tablet", "platform-phone");
+  document.body.classList.add("platform-" + btn.dataset.platform);
+  document.querySelectorAll(".platform-bar button").forEach(b => b.classList.toggle("on", b === btn));
+}));
 $("#modePill").addEventListener("click", () => { switchView("routing"); });
 $("#bigPill").addEventListener("click", () => { switchView("models"); });
 $("#launchBtn").addEventListener("click", () => { $("#mainWin").classList.remove("hidden"); $("#launchBtn").classList.add("on"); });
