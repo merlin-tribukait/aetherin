@@ -93,3 +93,16 @@ benchmarks UI, Store submission.
 3. Start v0.1: copy Llama-Windows into a working fork, rename, build.
 4. Wire router mode with the two local models and prove it with a chat request.
 5. Port the PocketFleet backend registry into the new C# project with tests.
+
+## v0.1 build notes (2026-12-24)
+
+- MSIX builds locally via `dotnet msbuild Aetherin.csproj -t:Build
+  -p:Configuration=Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64
+  -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false`
+  (VS BuildTools MSBuild alone cannot resolve Microsoft.NET.Sdk; dotnet
+  msbuild can). Verified: unsigned `Aetherin_0.16.0.0_x64.msix` (70 MB,
+  identity `MerlinTribukait.Aetherin`, all assemblies incl. Fleet/
+  Routing/Profiles). Install via `Add-AppxPackage` (dev mode) or the
+  staged `Add-AppDevPackage.ps1`.
+- First-answer smoke still requires a signed install + a loaded model;
+  do it on the release tag, not on unsigned builds.
