@@ -34,8 +34,10 @@ improved from a truthful baseline instead of memory.
   `aetherin.org/assets/aetherin-full.png`), stored in `assets/brand/`
   (`aetherin-crest.svg`, `favicon.svg`, `aetherin-full.png`). Its palette is
   cyan `#38E8FF` to violet `#8B6BFF`, which is the accent used across the docs
-  site. Note: aetherin.org currently shows a "CANCELED" project portal, so
-  the crest is the only thing taken from it.
+  site. Note: aetherin.org currently shows a "CANCELED" project portal (the
+  old account/access product), so the crest is the only thing taken from it.
+  The portal is not yet updated for this local-AI project — see the open
+  task to relink it to the GitHub Pages docs/prototype.
 
 ### Reference documentation (outside this repo)
 - In the companion `llama-rebuild` docs set:

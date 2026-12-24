@@ -1,11 +1,12 @@
 # Aetherin
 
-Docs-first home for the Aetherin local-AI stack: one app and one API over every
-tier of compute you own (GPU, iGPU, NPU, CPU, phones, LAN, cloud), with smart
-routing between a small fast model and a big instruction model.
+Local-first LLM desktop app: one app and one API over every tier of compute
+you own (GPU, iGPU, NPU, CPU, phones, LAN, cloud), with smart routing between
+a small fast model and a big instruction model.
 
-This repository currently holds the **documentation site and the project plan**.
-Code follows the milestones in `docs/PLAN.md`.
+Docs-first; the runnable interactive prototype is in `prototype/`. Code follows
+the milestones in `docs/PLAN.md`. Portal: [aetherin.org](https://aetherin.org/)
+· Live docs: <https://merlin-tribukait.github.io/aetherin/>
 
 ## Quick start
 
@@ -15,6 +16,8 @@ start site\index.html
 ```
 
 Live prototype: <https://merlin-tribukait.github.io/aetherin/prototype/>
+(also: <https://aetherin.org/> — portal; run locally via the bridge in
+`docs/PROTOTYPE.md`).
 
 The site is generated from `docs/*.md` with the Aetherin design system
 (tokens and fonts from [aetherin-hq/design](https://github.com/aetherin-hq/design)).
