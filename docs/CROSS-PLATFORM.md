@@ -106,6 +106,8 @@ the "big model" role there, same as the Low tier.
 3. **Cloud keys: SQLite `secrets` table on the bridge** (Settings UI,
    server-side only). Not environment variables.
 
-Implementation state: (a) bridge cloud proxy + catalog — done; (b)
-responsive shell — done (bottom nav ≤760px, PWA manifest + service
-worker). (c) account sync — deferred indefinitely.
+Implementation state (2026-12-24): prototype rolled back to the
+tray/desktop-only baseline (`d6d02dc`). Nothing below is implemented
+yet — (a) bridge cloud proxy + catalog, (b) responsive PWA shell, and
+(c) account sync (deferred) are all future work, in that order. The
+decisions above stand; the code does not yet.

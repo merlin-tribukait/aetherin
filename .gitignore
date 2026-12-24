@@ -65,7 +65,3 @@ __pycache__/
 # Service supervisor runtime
 prototype/backend/.service.pid
 prototype/backend/service.log
-
-# State DB runtime
-prototype/backend/state.db
-prototype/backend/state.db-*

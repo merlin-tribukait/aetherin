@@ -114,5 +114,7 @@ When served via the bridge with llama-server running:
 
 1. Integrate OS tray icon and system service (for true desktop app behavior).
 2. Replace the `localStorage` persistence with SQLite for settings and loaded
-   model state (threads/history already persist locally).
+   model state (threads/history already persist locally). (Reverted from
+   the prototype on 2026-12-24 along with the cloud/PWA work — decisions
+   recorded in `docs/CROSS-PLATFORM.md` §6, implementation is future work.)
 3. Add a real WinUI/C# app shell (see `docs/ARCHITECTURE.md`).
