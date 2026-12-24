@@ -64,12 +64,12 @@ by the docs site; the design repository is the source of truth.</p>
 <tbody>
 <tr>
 <td><code>--ax-accent</code></td>
-<td><code>#FF6901</code></td>
+<td><code>#38E8FF</code></td>
 <td>CTAs, links, focus rings, active states</td>
 </tr>
 <tr>
 <td><code>--ax-accent-hover</code></td>
-<td><code>#E05A00</code></td>
+<td><code>#73C8FF</code></td>
 <td>Hover</td>
 </tr>
 <tr>
@@ -79,52 +79,52 @@ by the docs site; the design repository is the source of truth.</p>
 </tr>
 <tr>
 <td><code>--ax-bg</code></td>
-<td><code>#0B0D0E</code></td>
+<td><code>#04060C</code></td>
 <td>Page background</td>
 </tr>
 <tr>
 <td><code>--ax-bg-subtle</code></td>
-<td><code>#0F1214</code></td>
+<td><code>#0A101D</code></td>
 <td>Sidebar</td>
 </tr>
 <tr>
 <td><code>--ax-surface-1</code></td>
-<td><code>#14171A</code></td>
+<td><code>#0F1829</code></td>
 <td>Cards, code blocks</td>
 </tr>
 <tr>
 <td><code>--ax-surface-2</code></td>
-<td><code>#1B2024</code></td>
+<td><code>#0F1829</code></td>
 <td>Inputs, inline code</td>
 </tr>
 <tr>
 <td><code>--ax-surface-3</code></td>
-<td><code>#242B30</code></td>
+<td><code>#1C2A44</code></td>
 <td>Raised elements</td>
 </tr>
 <tr>
 <td><code>--ax-border-subdued</code></td>
-<td><code>#1E2429</code></td>
+<td><code>#1C2A44</code></td>
 <td>Dividers</td>
 </tr>
 <tr>
 <td><code>--ax-border</code></td>
-<td><code>#2A333C</code></td>
+<td><code>#1C2A44</code></td>
 <td>Inputs, outlines</td>
 </tr>
 <tr>
 <td><code>--ax-text-1</code></td>
-<td><code>#F4F5F6</code></td>
+<td><code>#E8EEFA</code></td>
 <td>Primary text</td>
 </tr>
 <tr>
 <td><code>--ax-text-2</code></td>
-<td><code>#8E98A3</code></td>
+<td><code>#8A97B3</code></td>
 <td>Secondary</td>
 </tr>
 <tr>
 <td><code>--ax-text-3</code></td>
-<td><code>#58636E</code></td>
+<td><code>#52617A</code></td>
 <td>Muted</td>
 </tr>
 <tr>
@@ -144,7 +144,7 @@ by the docs site; the design repository is the source of truth.</p>
 </tr>
 <tr>
 <td><code>--ax-info</code></td>
-<td><code>#0EA5E9</code></td>
+<td><code>#38E8FF</code></td>
 <td>Info</td>
 </tr>
 </tbody>
@@ -185,7 +185,7 @@ by the docs site; the design repository is the source of truth.</p>
 </table>
 <h2 id="rules">Rules</h2>
 <p>Do:
-- Use <code>#FF6901</code> for interactive elements.
+- Use <code>#38E8FF</code> for interactive elements.
 - Use the 4px grid for every margin, padding and gap.
 - Use the radius and shadow scales, never arbitrary values.
 - Respect <code>prefers-reduced-motion</code>; motion is 150-300ms for micro-interactions.
@@ -202,6 +202,7 @@ fixed sidebar with brand mark and grouped nav, sticky top bar with breadcrumbs
 and badges, 1024px content column, styled tables/code/blockquotes, Mermaid
 diagrams on surface cards, and a responsive fallback below 900px.</p>
 <h2 id="brand-and-logo">Brand and logo</h2>
+<p>Canonical palette: <code>brand_tokens.css</code> / <code>brand_tokens.json</code> in <code>aetherin-hq/design/DESIGN-Collection/04-Aetherin/06_design_tokens/</code> (void <code>#04060C</code>, panel <code>#0A101D</code>, raised <code>#0F1829</code>, edge <code>#1C2A44</code>, ice <code>#E8EEFA</code>, muted <code>#8A97B3</code>, signal cyan <code>#38E8FF</code>, relay violet <code>#8B6BFF</code>). Status: success <code>#10B981</code>, warning <code>#F59E0B</code>, danger <code>#EF4444</code>. <code>assets/css/aetherin.css</code> and <code>prototype/index.html</code> map these onto the <code>--ax-*</code> tokens; the native app uses the same hexes in <code>App.xaml</code> / <code>ServerStatusPresentation.cs</code>.</p>
 <p>The canonical Aetherin logo is the <strong>dimensional crest</strong> (<code>assets/brand/</code>):</p>
 <table>
 <thead>
