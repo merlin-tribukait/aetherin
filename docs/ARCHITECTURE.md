@@ -61,46 +61,47 @@ sequenceDiagram
     F->>F: audit entry
 ```
 
-## Project structure (code phase)
+## Project structure (as built — `app/`, since 2026-12-24)
 
 ```
 Aetherin/
-├─ Aetherin.slnx
-├─ global.json                     # SDK 10 pin, rollForward latestMajor
+├─ app/                            # native WinUI 3 app (single repo, no sibling clone)
+│  ├─ Aetherin.slnx                # x86 / x64 / ARM64
+│  ├─ global.json                  # SDK 10 pin, rollForward latestMajor
+│  ├─ Aetherin.csproj              # WinUI 3 shell: MainWindow flyout, overlay, Settings
+│  ├─ Aetherin.Common/             # settings, logging, INI/TOML, DPAPI (SecretProtector)
+│  ├─ Aetherin.Engine/             # server lifecycle, presets, overrides, memory
+│  │                               # estimates, Router + CloudCatalog (ported 2026-12-24)
+│  ├─ Aetherin.HuggingFace/        # HF search/download, model families
+│  ├─ Aetherin.Catalog/            # catalog metadata
+│  ├─ Aetherin.Tests/              # xUnit for shell/Common
+│  └─ Aetherin.Engine.Tests/       # xUnit for Engine (1214 tests, incl. Router/CloudCatalog)
 ├─ docs/                           # this documentation
-├─ src/
-│  ├─ Aetherin/                    # WinUI 3 shell
-│  │  ├─ Views/                    # Home, Chat, Models, Fleet, Routing, Tasks, Profiles, Settings
-│  │  ├─ Controls/                 # RoutingBadge, ModelCard, DeviceCard, Sparkline
-│  │  ├─ MainWindow.xaml(.cs)       # tray flyout
-│  │  ├─ OverlayWindow.xaml(.cs)
-│  │  └─ SettingsWindow.xaml(.cs)
-│  ├─ Aetherin.Common/             # settings, logging, INI/TOML, DPAPI
-│  ├─ Aetherin.Catalog/            # HF search/download, model metadata
-│  ├─ Aetherin.LlamaCpp/           # server lifecycle, presets, overrides, memory estimates
-│  ├─ Aetherin.Fleet/              # backend pool, policies, planner, audit
-│  ├─ Aetherin.Routing/            # classifier, rules, decision log
-│  ├─ Aetherin.Workers/            # task-board client, batch jobs
-│  └─ Aetherin.Profiles/           # device profiles, benchmark storage
-├─ tests/                          # xUnit per service
-├─ packaging/                      # MSIX, winget
-├─ scripts/                        # dev.ps1, bench.ps1, mock-backend.py
-└─ assets/
+├─ prototype/                      # web shell (PWA) + Python bridge (serve.py)
+├─ tools/                          # build_docs.py, service installer
+└─ assets/                         # fonts, CSS, brand art
 ```
+
+Planned, not yet built: `Aetherin.Fleet/` (backend pool, policies, planner,
+audit), `Aetherin.Routing/` (decision log on top of `Engine.Router`),
+`Aetherin.Workers/`, `Aetherin.Profiles/`. Build with
+`dotnet build app/Aetherin.csproj -p:Platform=x64`; tests via
+`dotnet test app/Aetherin.Engine.Tests/Aetherin.Engine.Tests.csproj
+-p:Platform=x64`.
 
 ## Where each capability comes from
 
 | Capability | Source | How |
 | --- | --- | --- |
 | Chat UI, tray, overlay, catalog | Llama-Windows | Fork the shell |
-| Server lifecycle, presets, overrides | Llama-Windows `LlamaApp.LlamaCpp` | Keep and extend |
+| Server lifecycle, presets, overrides | Llama-Windows `LlamaApp.LlamaCpp` | Keep and extend (`Aetherin.Engine`) |
 | Multi-model serving, tools, multimodal | llama.cpp | Router mode + server features |
-| Backend pool, policies, privacy, audit | PocketFleet | Port `backends.py`, `planner.py`, `server.py` logic to C# |
-| Phone workers, batch | PocketFleet | Keep the HTTP protocol; phone script stays Python |
-| Cloud models | models.dev | OpenAI-compatible proxy in the bridge; keys in SQLite `secrets` (server-side only) |
+| Backend pool, policies, privacy, audit | PocketFleet | Port `backends.py`, `planner.py`, `server.py` logic to C# — **not started** |
+| Phone workers, batch | PocketFleet | Keep the HTTP protocol; phone script stays Python — **not started** |
+| Cloud models | models.dev | `Aetherin.Engine.CloudCatalog` (ported 2026-12-24): catalog parsing, OpenAI SSE proxy, DPAPI keys in settings; bridge keeps the same contract |
 | Web shell (mobile/tablet) | Prototype HTML | Responsive PWA; chat over cloud/LAN, no on-device inference |
 | Memory overflow, expert pool | Strata (reference) | Use llama.cpp flags via the planner; do not copy the engine |
-| Smart routing | Orchestrator | Port the classifier and conservative rules |
+| Smart routing | Orchestrator | `Aetherin.Engine.Router` (ported 2026-12-24): forced keywords + LLM classifier + heuristic, golden-tested against the prototype |
 
 ## Configuration
 

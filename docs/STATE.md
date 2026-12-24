@@ -6,17 +6,25 @@ improved from a truthful baseline instead of memory.
 ## What exists
 
 ### Repository
-- `merlin-tribukait/aetherin` - this repo. Previously empty (README, LICENSE,
-  .gitignore, "Initial commit"). Now a docs-first project:
+- `merlin-tribukait/aetherin` - this repo, MIT (`LICENSE`). Layout:
+  - `app/` - native WinUI 3 app (moved in 2026-12-24 from the `app-shell`
+    sibling fork; single repo from here). `Aetherin.csproj` (shell),
+    `Aetherin.Common`, `Aetherin.Engine` (server lifecycle + `Router` +
+    `CloudCatalog`, ported from the bridge), `Aetherin.HuggingFace`,
+    `Aetherin.Catalog`, `Aetherin.Tests`, `Aetherin.Engine.Tests` (1,214
+    tests, all passing; `dotnet build -p:Platform=x64`). Brand tiles/splash
+    rendered from the crest. Rebranded: tray icon, `%LOCALAPPDATA%\Aetherin`,
+    titles, Settings page.
   - `docs/` with the state, plan, system tiers, UI, design and architecture
     documents.
+  - `prototype/` - runnable web shell (PWA) + Python bridge (`serve.py`),
+    live against a real llama-server router or demo mode.
   - `tools/build_docs.py` - Markdown to static HTML using the Aetherin design.
   - `assets/` - fonts (`archivo`, `darkerGrotesque`, `berkeleyMono`), CSS,
-    `mermaid.min.js` (offline diagram rendering).
+    `mermaid.min.js` (offline diagram rendering), brand art.
   - `site/` - generated documentation site (git-ignored).
   - `gh-pages` branch - the generated site is published there and served by
     GitHub Pages.
-- License: MIT (`LICENSE`).
 
 ### Design system
 - `aetherin-hq/design` (canonical design repository) - cloned locally as a

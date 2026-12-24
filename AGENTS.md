@@ -2,22 +2,27 @@
 
 ## Project Overview
 
-Aetherin is a **docs-first, local-first LLM desktop app** (target: WinUI 3 / C#
-shell wrapping `llama.cpp` router mode — see `docs/ARCHITECTURE.md` and
-`docs/STATE.md`). This repo currently ships documentation plus a runnable
-**prototype**; the native app is planned, not yet implemented. License: MIT.
+Aetherin is a **local-first LLM desktop app**: a WinUI 3 / C# shell wrapping
+`llama.cpp` router mode (see `docs/ARCHITECTURE.md` and `docs/STATE.md`).
+The native app lives in `app/` (single repo since 2026-12-24, moved from the
+`app-shell` sibling fork and renamed `LlamaApp.*` → `Aetherin.*`). License: MIT.
 
-Two runnable surfaces today:
+Three runnable surfaces today:
 
-- `prototype/index.html` — single-file (823 lines) vanilla HTML/CSS/JS prototype
-  of the app: main window, tray flyout, and `Alt+Space` overlay.
+- `app/` — native WinUI 3 app: `Aetherin.csproj` shell + `Aetherin.Common`,
+  `Aetherin.Engine` (server lifecycle, `Router`, `CloudCatalog`),
+  `Aetherin.HuggingFace`, `Aetherin.Catalog`. 1,214 tests passing
+  (`dotnet build -p:Platform=x64`). Rebranded: tray icon, data folder
+  `%LOCALAPPDATA%\Aetherin`, titles.
+- `prototype/index.html` — single-file vanilla HTML/CSS/JS prototype of the
+  app: main window, tray flyout, and `Alt+Space` overlay.
 - `prototype/backend/serve.py` — stdlib-only bridge that serves the prototype
   and proxies `/api/*` to a `llama-server` router (same origin, no CORS/API key).
 - `tools/build_docs.py` — Markdown → static site (`site/`, git-ignored).
 
-**Nothing here is a production app.** No persistence, no OS tray, no service
-integration. State resets on reload. Keep prototype changes honest: demo
-behaviour is labelled as such (see Demo/Live split below).
+The prototype is **not** the production app: its state is `localStorage`, no OS
+tray, no service integration. Keep prototype changes honest: demo behaviour is
+labelled as such (see Demo/Live split below).
 
 ## Architecture & Data Flow
 
@@ -78,6 +83,7 @@ behaviour is labelled as such (see Demo/Live split below).
 
 | Path | Purpose |
 |---|---|
+| `app/` | Native WinUI 3 app — `Aetherin.csproj`, `Aetherin.Common`, `Aetherin.Engine`, `Aetherin.HuggingFace`, `Aetherin.Catalog`, tests. Build: `dotnet build app/Aetherin.csproj -p:Platform=x64` |
 | `prototype/` | Runnable prototype — `index.html` + `backend/serve.py` |
 | `prototype/backend/` | Bridge + runtime logs (`*.log`, git-ignored) |
 | `docs/` | Source docs: `STATE.md` (current truth), `PLAN.md`, `ARCHITECTURE.md`, `SYSTEM-TIERS.md`, `UI.md`, `DESIGN.md`, `PROTOTYPE.md` |
