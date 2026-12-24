@@ -4351,27 +4351,84 @@ public sealed class LlamaManager
             ?? LoadedModelId
             ?? throw new InvalidOperationException("No model is loaded. Load one from the flyout first.");
 
-        var body = $$"""{"model":{{JsonString(model)}},"stream":true, "return_progress": true, "messages":[{"role":"user","content":{{JsonString(userMessage)}}}]}""";
-        // SendAsync with ResponseHeadersRead returns as soon as the response
-        // headers arrive, so we can read the SSE body incrementally below.
-        // PostAsync (the default ResponseContentRead) would buffer the entire
-        // response before completing — defeating streaming and making the
-        // overlay hang until the whole generation finished.
+        var body = BuildChatBody(model, [("user", userMessage)]);
+
         using var req = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/chat/completions", UriKind.Relative))
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
-        
+
         Log.Info($"chat completion → POST /v1/chat/completions (model={model}, prompt={userMessage.Length} chars)");
-        
+
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancel);
         Log.Info($"chat completion ← HTTP {(int)resp.StatusCode} {resp.StatusCode}");
         resp.EnsureSuccessStatusCode();
 
-        // Reuse the same SSE line framing as /models/sse: data: {json} lines,
-        // terminated by a blank line / "data: [DONE]". We parse incrementally so
-        // tokens surface as soon as the server flushes them.
-        // The default buffer size matches the working /models/sse path.
+        await foreach (var chunk in ReadSseDeltasAsync(resp, cancel).ConfigureAwait(false))
+            yield return chunk;
+    }
+
+    /// <summary>
+    /// Streams a conversation history (role/content pairs, oldest first)
+    /// against an explicit model id — the native chat surface sends the
+    /// whole thread so the model keeps context. A null/empty history falls
+    /// back to the single-turn body. Same SSE framing as
+    /// <see cref="StreamChatAsync(string, string?, CancellationToken)"/>.
+    /// </summary>
+    public async IAsyncEnumerable<string> StreamChatAsync(
+        IReadOnlyList<(string Role, string Content)> messages,
+        string? modelId,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel)
+    {
+        if (ServerStatus != ServerState.Running)
+            throw new InvalidOperationException("llama server is not running.");
+
+        var model = modelId
+            ?? LoadedModelId
+            ?? throw new InvalidOperationException("No model is loaded. Load one from the flyout first.");
+
+        var body = BuildChatBody(model, messages);
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/chat/completions", UriKind.Relative))
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+
+        Log.Info($"chat completion → POST /v1/chat/completions (model={model}, {messages.Count} message(s))");
+
+        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancel);
+        Log.Info($"chat completion ← HTTP {(int)resp.StatusCode} {resp.StatusCode}");
+        resp.EnsureSuccessStatusCode();
+
+        await foreach (var chunk in ReadSseDeltasAsync(resp, cancel).ConfigureAwait(false))
+            yield return chunk;
+    }
+
+    /// <summary>Builds the <c>/v1/chat/completions</c> request body for a
+    /// message history, JSON-escaping every value. Pure so the exact shape
+    /// stays unit-testable.</summary>
+    internal static string BuildChatBody(string model, IReadOnlyList<(string Role, string Content)> messages)
+    {
+        var sb = new StringBuilder();
+        sb.Append("{\"model\":").Append(JsonString(model))
+          .Append(",\"stream\":true, \"return_progress\": true, \"messages\":[");
+        for (var i = 0; i < messages.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"role\":").Append(JsonString(messages[i].Role))
+              .Append(",\"content\":").Append(JsonString(messages[i].Content)).Append('}');
+        }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    /// <summary>Parses the SSE stream of a chat-completion response, yielding
+    /// <c>delta.content</c> chunks as they arrive. Extracted from the two
+    /// <see cref="StreamChatAsync"/> overloads so both share one framing.</summary>
+    private static async IAsyncEnumerable<string> ReadSseDeltasAsync(
+        HttpResponseMessage resp,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel)
+    {
         await using var stream = await resp.Content.ReadAsStreamAsync(cancel);
         using var reader = new StreamReader(stream);
 
@@ -4381,9 +4438,6 @@ public sealed class LlamaManager
         while (await reader.ReadLineAsync(cancel) is { } line)
         {
             cancel.ThrowIfCancellationRequested();
-            // Log the first few raw lines verbatim (truncated) so we can see
-            // the exact framing the server uses — prefix, line breaks, JSON
-            // shape. Capped to avoid spamming the log on long generations.
             if (loggedLines < 20)
             {
                 var preview = line.Length > 200 ? string.Concat(line.AsSpan(0, 200), "…") : line;
@@ -4405,24 +4459,20 @@ public sealed class LlamaManager
             var root = doc.RootElement;
             if (!root.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
                 continue;
-            
+
             var delta = choices[0].TryGetProperty("delta", out var d) ? d : default;
             if (delta.ValueKind != JsonValueKind.Object ||
                 !delta.TryGetProperty("content", out var c) ||
                 c.ValueKind != JsonValueKind.String) continue;
-            
+
             var text = c.GetString();
             if (string.IsNullOrEmpty(text)) continue;
-           
+
             yielded++;
             yield return text;
         }
-        // ReadLineAsync returned null: the server closed the stream without
-        // sending [DONE]. Log so we can tell a hang (no log) from a clean
-        // close with zero parsed chunks (this line).
         Log.Info($"chat completion stream ended without [DONE]: {yielded} chunk(s) yielded");
     }
-
     /// <summary>
     /// LLM routing classifier: asks the loaded router model to classify a
     /// prompt as CODE, CHAT, or GENERAL (see <see cref="Router"/>). Returns

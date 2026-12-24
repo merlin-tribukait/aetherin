@@ -1014,6 +1014,17 @@
                     <FontIcon Glyph="&#xEBC3;"
                               FontSize="14" />
                 </Button>
+                <Button Click="Chat_Click"
+                        Padding="6"
+                        MinWidth="0" MinHeight="0"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AutomationProperties.Name="Chat"
+                        ToolTipService.ToolTip="Native chat (fleet-routed)">
+                    <FontIcon Glyph="&#xE8A7;"
+                              FontSize="14" />
+                </Button>
                 <Button Click="Settings_Click"
                         Padding="6"
                         MinWidth="0" MinHeight="0"

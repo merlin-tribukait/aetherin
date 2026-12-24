@@ -231,7 +231,7 @@ internal sealed class TrayIconManager : IDisposable
     {
         var menu = new PopupMenu();
         menu.Items.Add(new PopupMenuItem("Open", (_, _) => Enqueue(() => _window.ShowAsFlyout(CursorPoint))));
-        menu.Items.Add(new PopupMenuItem("Chat", (_, _) => Enqueue(() => (App.Current as App)?.SummonChatOverlay())));
+        menu.Items.Add(new PopupMenuItem("Chat", (_, _) => Enqueue(() => (App.Current as App)?.OpenChat())));
         menu.Items.Add(new PopupMenuItem("Settings", (_, _) => Enqueue(() => _window.OpenSettings())));
         menu.Items.Add(new PopupMenuSeparator());
 

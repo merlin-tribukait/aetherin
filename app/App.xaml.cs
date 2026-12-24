@@ -18,6 +18,8 @@
 
         private OverlayWindow? _overlay;
 
+        private Views.ChatWindow? _chat;
+
         private GlobalHotkey? _hotkey;
 
 
@@ -2559,6 +2561,22 @@
         /// </summary>
 
         internal void SummonChatOverlay() => _overlay?.Summon(ShareSummonGraceMs);
+
+        /// <summary>
+        /// Opens (or focuses) the native chat window — the decision-driven
+        /// surface that asks <see cref="Views.FleetService"/> where each prompt
+        /// goes. Created lazily and reused; the overlay keeps using the
+        /// llama.cpp WebUI for quick prompts.
+        /// </summary>
+        internal void OpenChat()
+        {
+            if (_chat is null)
+            {
+                _chat = new Views.ChatWindow();
+                _chat.Closed += (_, _) => _chat = null; // a closed WinUI window cannot be re-activated
+            }
+            _chat.Activate();
+        }
 
 
 

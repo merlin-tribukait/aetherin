@@ -3143,6 +3143,11 @@ namespace Aetherin.Views
         private void Settings_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
             => OpenSettings();
 
+        /// <summary>Opens the native, fleet-routed chat window (decision →
+        /// stream → provenance). The Alt+Space overlay keeps the WebUI.</summary>
+        private void Chat_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+            => (App.Current as App)?.OpenChat();
+
         /// <summary>
         /// Toggles the Fleet panel: pool rows (local router + any LAN/cloud
         /// backends configured), the fit report for the currently loaded
