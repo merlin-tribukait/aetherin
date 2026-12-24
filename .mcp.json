@@ -15,6 +15,8 @@
       "args": [
         "--from",
         "mcp-server-sqlite",
+        "--with",
+        "mcp<2",
         "mcp-server-sqlite",
         "--db-path",
         "D:/AETHERIN/aetherin/memory/memory.db"
