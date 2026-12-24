@@ -1,0 +1,31 @@
+# Aetherin fleet configuration — copy to fleet.toml (git-ignored).
+# Backends are OpenAI-compatible HTTP endpoints. The control plane picks
+# one per policy; `private` never selects a cloud backend.
+#
+# [general]
+# allow_cloud = false
+# default_policy = "auto"   # auto | balanced | fast | quality | green | private | spread
+#
+# [[backend]]
+# name = "dGPU"
+# kind = "llamacpp"
+# url = "http://127.0.0.1:9931"
+# device = "cuda"
+# quality = 3
+# watts = 115
+# tags = ["local", "gpu_full"]
+#
+# [[backend]]
+# name = "lan-peer"
+# kind = "openai"
+# url = "http://192.168.1.10:8903"
+# model = "qwen2.5-9b"
+# quality = 4
+# tags = ["lan", "remote"]
+#
+# [[backend]]
+# name = "openrouter"
+# kind = "cloud"
+# url = "https://openrouter.ai/api/v1"
+# api_key_env = "OPENROUTER_API_KEY"   # read from the environment only
+# tags = ["cloud"]

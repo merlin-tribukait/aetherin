@@ -26,6 +26,18 @@ improved from a truthful baseline instead of memory.
     Alt+Space overlay in the browser — no real OS tray. Cloud, PWA and
     SQLite persistence were prototyped and rolled back (recoverable from
     history); decisions stand in `docs/CROSS-PLATFORM.md` §6.
+  - **Control plane prototype (2026-12-24, `docs/CONTROL-PLANE.md`)**:
+    `prototype/backend/control_plane.py` ports the tested C# Fleet/Planner/
+    Router contracts to Python stdlib (26 unit tests), plus the missing
+    PocketFleet worker protocol (register/heartbeat/lease/complete) and
+    SQLite `state.db` (settings/secrets/audit). `serve.py` is now the
+    single local decision point: `/api/fleet` (backends, health, policies,
+    audit, decide, chat), `/api/workers`, `/api/tasks`, `/api/settings`,
+    `/api/keys` (presence only). Console Fleet/Tasks/Routing sections read
+    live data when the bridge is up, static demo rows otherwise. Live
+    smoke proven: decide + fleet/chat (real SSE tokens, audited), worker
+    lease/complete cycle. `fleet.toml` example at
+    `prototype/backend/fleet.example.toml`; state DB is git-ignored.
   - `tools/build_docs.py` - Markdown to static HTML using the Aetherin design.
   - `assets/` - fonts (`archivo`, `darkerGrotesque`, `berkeleyMono`), CSS,
     `mermaid.min.js` (offline diagram rendering), brand art.
