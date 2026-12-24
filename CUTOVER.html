@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutover plan — reference projects → standalone Aetherin · Aetherin</title>
+<meta name="description" content="Aetherin documentation">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/css/aetherin.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="index.html" style="text-decoration:none">
+    <img class="brand-mark" src="assets/brand/aetherin-crest.svg" alt="Aetherin crest">
+    <div>
+      <div class="brand-name">Aetherin</div>
+      <div class="brand-sub">docs · 2026-12-24</div>
+    </div>
+  </a>
+  <input id="navfilter" class="search" type="search" placeholder="Filter docs…" autocomplete="off">
+  <nav id="nav">
+  <div class="nav-group"><div class="nav-group-title">Overview</div><a class="nav-link" href="index.html">Overview</a></div>
+<div class="nav-group"><div class="nav-group-title">Project</div><a class="nav-link" href="ARCHITECTURE.html">Architecture</a><a class="nav-link" href="CROSS-PLATFORM.html">Cross-platform, cloud, and sync — evaluation</a><a class="nav-link active" href="CUTOVER.html">Cutover plan — reference projects → standalone Aetherin</a><a class="nav-link" href="DESIGN.html">Design system</a><a class="nav-link" href="PLAN.html">Plan</a><a class="nav-link" href="PROTOTYPE.html">Prototype</a><a class="nav-link" href="STATE.html">Current state</a><a class="nav-link" href="SYSTEM-TIERS.html">System tiers</a><a class="nav-link" href="UI.html">UI structure</a></div>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <div class="breadcrumbs"><a href="index.html">Aetherin</a> / <b>Project</b> / Cutover plan — reference projects → standalone Aetherin</div>
+    <div class="topbar-meta">
+      <span class="badge dot">stable docs</span>
+      <span class="badge">Cutover plan — reference projects → standalone Aetherin</span>
+    </div>
+  </div>
+  <main class="content">
+<a class="back-home" href="index.html">← Overview</a>
+<div class="toc"><div class="toc-title">On this page</div><div class="toc">
+<ul>
+<li><a href="#cutover-plan-reference-projects-standalone-aetherin">Cutover plan — reference projects → standalone Aetherin</a><ul>
+<li><a href="#dependency-map-today">Dependency map (today)</a></li>
+<li><a href="#steps-verify-each-before-moving-on">Steps (verify each before moving on)</a><ul>
+<li><a href="#1-llama-server-pinned-binary-not-a-clone">1. llama-server → pinned binary (not a clone)</a></li>
+<li><a href="#2-design-vendored-tokens-assets">2. design → vendored tokens + assets</a></li>
+<li><a href="#3-llama-windows-fork-or-retire">3. Llama-Windows → fork or retire</a></li>
+<li><a href="#4-pocketfleet-worker-protocol-not-a-dependency">4. pocketfleet → worker protocol, not a dependency</a></li>
+<li><a href="#5-strata-planner-flags-only">5. strata → planner flags only</a></li>
+</ul>
+</li>
+<li><a href="#non-goals-for-this-plan">Non-goals for this plan</a></li>
+<li><a href="#verification-gate">Verification gate</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="cutover-plan-reference-projects-standalone-aetherin">Cutover plan — reference projects → standalone Aetherin</h1>
+<p>Status: <strong>planning only.</strong> Nothing is deleted yet; <code>refs/*</code> stay as read-only
+references until each step is verified in <code>aetherin/</code>. The goal is a system
+whose runtime needs only <code>aetherin/</code> plus the llama.cpp binary — no sibling
+clones.</p>
+<h2 id="dependency-map-today">Dependency map (today)</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>What Aetherin takes from it</th>
+<th>How it is used today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llama.cpp</code></td>
+<td><code>llama-server</code> binary (router mode)</td>
+<td>Runtime dependency: <code>serve.py</code> spawns it via PATH. Never vendored.</td>
+</tr>
+<tr>
+<td><code>Llama-Windows</code></td>
+<td>WinUI 3 / C# shell design (tray, flyout, overlay)</td>
+<td>Reference only — prototype models the surfaces; no code imported.</td>
+</tr>
+<tr>
+<td><code>pocketfleet</code></td>
+<td>Worker-pool scheduling design (dGPU/iGPU/NPU/CPU/LAN/phones)</td>
+<td>Reference only — its <code>/v1/chat/completions</code> proxy pattern informed the bridge. No import.</td>
+</tr>
+<tr>
+<td><code>design</code></td>
+<td>Brand tokens, crest, icons</td>
+<td><strong>Active source of truth</strong> — <code>brand_tokens.css</code> is synced into <code>assets/css</code> and the prototype (see <code>assets/css/aetherin.css:30</code>).</td>
+</tr>
+<tr>
+<td><code>strata</code></td>
+<td>Memory-overflow / expert-pool research</td>
+<td>Reference only — planner reads flags; no engine code.</td>
+</tr>
+</tbody>
+</table>
+<p>Rule: if a <code>refs/*</code> repo is needed at <em>runtime</em>, it must be either (a) a
+standalone binary on PATH (<code>llama-server</code>), or (b) vendored into <code>aetherin/</code>
+with a pinned version. Everything else is documentation.</p>
+<h2 id="steps-verify-each-before-moving-on">Steps (verify each before moving on)</h2>
+<h3 id="1-llama-server-pinned-binary-not-a-clone">1. <code>llama-server</code> → pinned binary (not a clone)</h3>
+<ul>
+<li>[ ] Record the exact <code>llama-server --version</code> and build date used for the
+      verified chat runs. Pin it in <code>docs/PROTOTYPE.md</code>.</li>
+<li>[ ] <code>serve.py</code> already resolves <code>llama-server</code> from PATH and degrades to
+      proxy-only when absent. Add a <code>--llama-bin</code> flag so the pinned path is
+      explicit instead of PATH-dependent.</li>
+<li>[ ] <strong>Done when:</strong> a fresh machine with only the pinned binary on PATH boots
+      the bridge and answers a chat. <code>refs/llama.cpp</code> can then be archived.</li>
+</ul>
+<h3 id="2-design-vendored-tokens-assets">2. <code>design</code> → vendored tokens + assets</h3>
+<ul>
+<li>[ ] Copy <code>06_design_tokens/brand_tokens.css</code> and the crest/favicon into
+      <code>assets/</code> (already partly done: icons generated from the crest).</li>
+<li>[ ] Add a sync check: diff <code>assets/css/aetherin.css</code> token block against the
+      vendored <code>brand_tokens.css</code> in CI (or <code>tools/setup_workspace.py</code>).</li>
+<li>[ ] <strong>Done when:</strong> <code>refs/design</code> is only consulted for <em>new</em> design work,
+      never for building. Tokens live in <code>aetherin/assets/</code>.</li>
+</ul>
+<h3 id="3-llama-windows-fork-or-retire">3. <code>Llama-Windows</code> → fork or retire</h3>
+<ul>
+<li>[ ] Decide: fork the WinUI shell under <code>aetherin/</code> (recommended — it is the
+      native-app path in <code>docs/PLAN.md</code>) or keep it as a design reference.</li>
+<li>[ ] If forking: vendor the shell, rebrand with <code>brand_tokens</code>, and drop the
+      <code>refs/Llama-Windows</code> clone.</li>
+<li>[ ] <strong>Done when:</strong> the native shell builds from <code>aetherin/</code> alone.</li>
+</ul>
+<h3 id="4-pocketfleet-worker-protocol-not-a-dependency">4. <code>pocketfleet</code> → worker protocol, not a dependency</h3>
+<ul>
+<li>[ ] Extract the worker-pool contract (register / probe / lease) into
+      <code>docs/</code> and implement it in the bridge or the native app.</li>
+<li>[ ] The bridge already speaks OpenAI-compatible chat; workers are just
+      backends. No import of pocketfleet code.</li>
+<li>[ ] <strong>Done when:</strong> a phone or second PC can register as a worker and serve
+      chat through the same <code>/v1/chat/completions</code> surface.</li>
+</ul>
+<h3 id="5-strata-planner-flags-only">5. <code>strata</code> → planner flags only</h3>
+<ul>
+<li>[ ] Confirm the planner reads llama.cpp flags directly (no Strata runtime).</li>
+<li>[ ] <strong>Done when:</strong> no build step references <code>refs/strata</code>.</li>
+</ul>
+<h2 id="non-goals-for-this-plan">Non-goals for this plan</h2>
+<ul>
+<li>No code is copied from <code>refs/*</code> without attribution and a pinned version.</li>
+<li>No deletions until the corresponding step above is verified.</li>
+</ul>
+<h2 id="verification-gate">Verification gate</h2>
+<p>Each step ends with: <code>python tools/setup_workspace.py --fix</code> green,
+bridge + chat smoke test green, and <code>git status</code> clean on <code>main</code>.</p>
+  </main>
+  <footer class="footer">
+    <span>Aetherin · docs generated 2026-12-24</span>
+    <span>design: aetherin-hq/design · build: tools/build_docs.py</span>
+  </footer>
+</div>
+<script>
+  const filter = document.getElementById('navfilter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('#nav .nav-link').forEach(a => {
+      a.style.display = !q || a.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('#nav .nav-group').forEach(g => {
+      const any = [...g.querySelectorAll('.nav-link')].some(a => a.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+    });
+  });
+
+  // mobile off-canvas navigation
+  const menuBtn = document.getElementById('menubtn');
+  const scrim = document.getElementById('scrim');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  scrim.addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
+</script>
+<script src="assets/js/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: "dark",
+      themeVariables: { fontFamily: "archivo, sans-serif", primaryColor: "#1B2024",
+        primaryBorderColor: "#38E8FF", lineColor: "#8E98A3", textColor: "#F4F5F6" } });
+  }
+</script>
+</body>
+</html>
