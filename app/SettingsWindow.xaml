@@ -480,6 +480,7 @@
                                 <RowDefinition Height="Auto" /> <!-- Key/Value cache -->
                                 <RowDefinition Height="Auto" /> <!-- Custom serve arguments -->
                                 <RowDefinition Height="Auto" /> <!-- Model overrides -->
+                                <RowDefinition Height="Auto" /> <!-- Routing (fleet) -->
                                 <RowDefinition Height="Auto" /> <!-- Installation folder -->
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
@@ -922,9 +923,43 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- Routing (fleet policy / classifier) -->
+                            <Border Grid.Row="7"
+                                    Grid.ColumnSpan="2"
+                                    Padding="16,14"
+                                    CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Routing &amp; Fleet"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="Which backend answers each prompt, and how the big/router choice is made. private never selects a cloud backend."
+                                               FontSize="12"
+                                               Opacity="0.6"
+                                               TextWrapping="WrapWholeWords" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="10"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="Policy"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                        <ComboBox x:Name="RoutingPolicyBox"
+                                                  HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="ClassifierBox"
+                                              Content="LLM classifier (router model picks big vs small)"
+                                              ToolTipService.ToolTip="Ask the loaded router model to classify the prompt; falls back to keywords/heuristic on failure." />
+                                    <CheckBox x:Name="ForcedKeywordsBox"
+                                              Content="Forced keywords (code/greeting always win first)"
+                                              ToolTipService.ToolTip="Code and greeting keywords route before the classifier." />
+                                </StackPanel>
+                            </Border>
+
                             <!-- Installation folder (read-only — informational,
                                  not a setting) -->
-                            <Border Grid.Row="6"
+                            <Border Grid.Row="8"
                                     Grid.ColumnSpan="2"
                                     Padding="16,14"
                                     CornerRadius="8"

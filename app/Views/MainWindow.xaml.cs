@@ -3157,47 +3157,32 @@ namespace Aetherin.Views
                 RefreshFleetPanel();
         }
 
-        private void RefreshFleetPanel()
+        private async void RefreshFleetPanel()
         {
-            var registry = BuildFleetRegistry();
-            FleetList.ItemsSource = FleetPresentation.PoolRows(registry);
-            var loaded = Aetherin.Engine.LlamaManager.Shared.LoadedModelId;
-            if (!string.IsNullOrEmpty(loaded))
+            var svc = FleetService.Instance;
+            FleetList.ItemsSource = FleetPresentation.PoolRows(svc.Registry);
+            try { await svc.CheckHealthAsync(); }
+            catch { /* health probe failure leaves last-known states */ }
+            FleetList.ItemsSource = FleetPresentation.PoolRows(svc.Registry);
+            var loadedId = Aetherin.Engine.LlamaManager.Shared.LoadedModelId;
+            if (!string.IsNullOrEmpty(loadedId))
             {
-                var info = System.Text.Json.JsonDocument.Parse(
-                    $"{{\"name\":{System.Text.Json.JsonSerializer.Serialize(loaded)},\"size_bytes\":5400000000}}")
-                    .RootElement.Clone();
-                var hw = System.Text.Json.JsonDocument.Parse(
-                    "{\"gpus\":[{\"vram_total_mib\":12288,\"vram_free_mib\":11000}],\"ram\":{\"free_gb\":16.0},\"vulkan\":[]}")
-                    .RootElement.Clone();
-                var best = Aetherin.Fleet.Planner.ChoosePlan(info, hw, registry.All.Select(s => s.Cfg).ToList());
-                FleetFitText.Text = FleetPresentation.FitReport(best);
+                var model = Aetherin.Engine.LlamaManager.Shared.LastModelsSnapshot
+                    .FirstOrDefault(m => m.Id == loadedId);
+                var plan = await svc.FitPlanAsync(loadedId, model?.Path,
+                    Settings.Current.RoutingPolicy);
+                FleetFitText.Text = plan is null
+                    ? "Fit report: device probe failed."
+                    : FleetPresentation.FitReport(plan);
             }
             else
             {
                 FleetFitText.Text = "Fit report: no model loaded.";
             }
-            FleetProvenanceText.Text = FleetPresentation.Provenance(_fleetAudit);
+            FleetProvenanceText.Text = FleetPresentation.Provenance(svc.Audit);
+            if (FleetConfig.Error is not null)
+                FleetProvenanceText.Text += $" · fleet.toml: {FleetConfig.Error}";
         }
-
-        /// <summary>Local-first registry: the llama-server router as the
-        /// local backend. LAN/cloud backends join when fleet.toml lands.</summary>
-        private static Aetherin.Fleet.FleetRegistry BuildFleetRegistry()
-        {
-            var mgr = Aetherin.Engine.LlamaManager.Shared;
-            var local = new Aetherin.Fleet.BackendCfg
-            {
-                Name = "local",
-                Url = $"http://{mgr.ConnectAddress}:{mgr.ServerPort}",
-                Quality = 4,
-                Watts = 150,
-            };
-            return new Aetherin.Fleet.FleetRegistry([local], allowCloud: Settings.Current.AllowCloud);
-        }
-
-        /// <summary>Audit ring for the Fleet panel; routing decisions land
-        /// here once RoutingService is wired into chat (B3 follow-up).</summary>
-        private readonly Aetherin.Fleet.AuditLog _fleetAudit = new();
 
         /// <summary>
         /// Opens the Settings window (shared by the flyout's gear and the tray

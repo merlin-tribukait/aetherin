@@ -4329,10 +4329,26 @@ public sealed class LlamaManager
         string userMessage,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel)
     {
+        await foreach (var chunk in StreamChatAsync(userMessage, null, cancel).WithCancellation(cancel).ConfigureAwait(false))
+            yield return chunk;
+    }
+
+    /// <summary>
+    /// <see cref="StreamChatAsync(string, CancellationToken)"/> against an
+    /// explicit model id (the router serves any loaded model, not only the
+    /// one the flyout last selected). A null <paramref name="modelId"/> falls
+    /// back to the currently loaded model, preserving the original contract.
+    /// </summary>
+    public async IAsyncEnumerable<string> StreamChatAsync(
+        string userMessage,
+        string? modelId,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel)
+    {
         if (ServerStatus != ServerState.Running)
             throw new InvalidOperationException("llama server is not running.");
 
-        var model = LoadedModelId
+        var model = modelId
+            ?? LoadedModelId
             ?? throw new InvalidOperationException("No model is loaded. Load one from the flyout first.");
 
         var body = $$"""{"model":{{JsonString(model)}},"stream":true, "return_progress": true, "messages":[{"role":"user","content":{{JsonString(userMessage)}}}]}""";

@@ -136,6 +136,27 @@ public sealed class Settings
     public bool AllowCloud { get; set; }
 
     /// <summary>
+    /// Fleet selection policy (<c>auto</c>, <c>balanced</c>, <c>fast</c>,
+    /// <c>quality</c>, <c>green</c>, <c>private</c>, <c>spread</c>) — see
+    /// <see cref="Aetherin.Fleet.Fleet.Policies"/>. <c>private</c> never
+    /// selects a cloud backend even when <see cref="AllowCloud"/> is on.
+    /// </summary>
+    public string RoutingPolicy { get; set; } = "auto";
+
+    /// <summary>
+    /// Ask the loaded router model to classify prompts (CODE / CHAT /
+    /// GENERAL) before picking a model. Falls back to the heuristic when
+    /// off, when no router model is loaded, or on any classifier error.
+    /// </summary>
+    public bool UseClassifier { get; set; } = true;
+
+    /// <summary>
+    /// Forced keyword routing: code/greeting keywords always win before
+    /// the classifier, so "write a python function" never hits the router.
+    /// </summary>
+    public bool UseForcedKeywords { get; set; } = true;
+
+    /// <summary>
     /// Per-provider cloud API keys (models.dev provider id → key). Never
     /// serialized in plaintext: <see cref="Save"/> writes them to
     /// <see cref="ProtectedCloudKeys"/> through DPAPI (bound to this user on

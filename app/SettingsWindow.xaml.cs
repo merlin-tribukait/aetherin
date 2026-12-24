@@ -145,6 +145,12 @@ namespace Aetherin
             CustomArgsBox.Text = s.CustomServeArguments ?? "";
             CustomArgsErrorText.Text = "";
             CustomArgsErrorText.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+            RoutingPolicyBox.Items.Clear();
+            foreach (var policy in Aetherin.Fleet.Fleet.Policies)
+                RoutingPolicyBox.Items.Add(new ComboBoxItem { Content = policy, Tag = policy });
+            SelectComboBoxTag(RoutingPolicyBox, s.RoutingPolicy, "auto");
+            ClassifierBox.IsChecked = s.UseClassifier;
+            ForcedKeywordsBox.IsChecked = s.UseForcedKeywords;
             // The OS shortcut is the source of truth: a user may have toggled
             // it via Task Manager > Startup outside this app, so read the real
             // state rather than the persisted preference.
@@ -685,6 +691,9 @@ namespace Aetherin
                 return;
             }
             s.CustomServeArguments = CustomArgsBox.Text.Trim();
+            s.RoutingPolicy = (RoutingPolicyBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "auto";
+            s.UseClassifier = ClassifierBox.IsChecked == true;
+            s.UseForcedKeywords = ForcedKeywordsBox.IsChecked == true;
 
             // Apply the startup preference to the OS (create/delete the .lnk)
             // and mirror it into settings.json as a hint for the checkbox on
