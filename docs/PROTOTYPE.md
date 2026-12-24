@@ -95,8 +95,8 @@ When served via the bridge with llama-server running:
 
 ## What it is not
 
-- Not a production app: no OS tray icon, no system service integration, and
-  no settings persistence. Only chat history is persisted (`localStorage`).
+- Not a production app: no OS tray icon and no system service integration.
+  Chat threads and settings are persisted in `localStorage`.
   In live backend mode, the actual llama-server and bridge processes must
   be managed externally.
 - Hugging Face downloads are wired via the bridge (`POST /api/download`).
@@ -112,9 +112,7 @@ When served via the bridge with llama-server running:
 
 ## Next steps
 
-1. Add actual hardware detection and measured profiles (`docs/SYSTEM-TIERS.md`)
-   to replace the manual tier switcher.
-2. Add persistence (SQLite or similar) for settings and loaded model state.
-   Chat history is already persisted in `localStorage`.
-3. Integrate OS tray icon and system service (for true desktop app behavior).
-4. Replace the keyword router with an LLM classifier.
+1. Integrate OS tray icon and system service (for true desktop app behavior).
+2. Replace the `localStorage` persistence with SQLite for settings and loaded
+   model state (threads/history already persist locally).
+3. Add a real WinUI/C# app shell (see `docs/ARCHITECTURE.md`).

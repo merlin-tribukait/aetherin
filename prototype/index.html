@@ -119,6 +119,12 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 /* ---------- chat ---------- */
 #chatView{display:none;flex-direction:column;min-height:0}
 #chatView.on{display:flex}
+.thread-bar{display:flex;align-items:center;gap:8px;padding:10px 24px 0;border-bottom:1px solid var(--ax-border-subtle)}
+.thread-list{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.thread-row{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--radius-md);border:1px solid var(--ax-border);font-size:13px;color:var(--ax-text-2);cursor:pointer;white-space:nowrap}
+.thread-row.on{border-color:var(--ax-accent);color:var(--ax-text-1);background:var(--ax-accent-subtle)}
+.thread-row .thread-del{border:none;background:none;color:var(--ax-text-3);cursor:pointer;padding:0 2px}
+.thread-row .thread-del:hover{color:var(--ax-danger)}
 .msgs{flex:1;overflow-y:auto;padding:18px 24px;display:flex;flex-direction:column;gap:14px}
 .msg{max-width:78%}
 .msg .who{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-3);margin-bottom:4px}
@@ -339,11 +345,15 @@ async function api(path, opts = {}, timeoutMs = 60000){
     return body;
   } finally { clearTimeout(timer); }
 }
-const HIST_KEY = "aetherin.chatHistory.v1";
-const HIST_MAX = 40; // turns (user+assistant pairs) kept in memory + localStorage
+const THREADS_KEY = "aetherin.threads.v2";
+const SETTINGS_KEY = "aetherin.settings.v1";
+const HIST_KEY = "aetherin.chatHistory.v1"; // legacy single-thread store (migrated once)
+const HIST_MAX = 40; // messages per thread, kept in memory + localStorage
 window.state = {
   tier:"medium", loaded:null, loadedIds:[], live:false, // loaded = primary id; loadedIds = all loaded (server is source of truth)
-  history:[], // [{role, content}] — last HIST_MAX turns, persisted to localStorage
+  threads:[], activeThreadId:null, // [{id, title, messages:[{role,content}], created, updated}]
+  settings:{ classifier:true, forcedKeywords:true, allowCloud:false, autostart:true, temperature:0.3, maxHistory:40 },
+  hw:{}, // measured hardware (see detectHardware)
   models:[], // filled from GET /api/models; demo rows used only if server unreachable
   demoModels:[
     {id:"demo-big", name:"Qwopus 9B Coder", params:"9B · Q5_K_M", size:"5.6 GB", role:"big", badges:["Audio","Video"], progress:null},
@@ -649,6 +659,7 @@ function switchView(id){
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === `view-${id}`));
   if (id === "chat") $("#chatView").classList.add("on");
+  if (id === "fleet" && typeof renderFleet === "function") renderFleet();
 }
 document.addEventListener("click", e => {
   const b = e.target.closest(".nav button"); if (b) switchView(b.dataset.view);
@@ -686,22 +697,40 @@ $("#view-home").innerHTML = `
     <p id="recBigNote"></p>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="recLoad">Load recommended</button>
     <button class="btn" id="startAll">Start all</button><button class="btn" id="stopAll">Stop all</button></div></div>`;
+// Measured hardware: GPU name/VRAM from a loaded model's memory.min.devices
+// (llama-server reports the real device), cores from navigator, RAM from
+// navigator.deviceMemory when available. Falls back to tier defaults.
+async function detectHardware(){
+  const hw = { cores: navigator.hardwareConcurrency || null, ramGB: navigator.deviceMemory || null, gpuName: null, gpuTotal: null, gpuFree: null, ctx: null };
+  try {
+    const data = await api("models", {}, 8000);
+    const loaded = (data.data || []).find(m => m.status?.value === "loaded") || data.data?.[0];
+    const dev = loaded?.memory?.min?.devices?.find(d => d.kind === "device");
+    if (dev){ hw.gpuName = dev.name; hw.gpuTotal = dev.total; hw.gpuFree = dev.free; }
+    if (loaded?.context_length) hw.ctx = loaded.context_length;
+  } catch { /* offline / demo: keep navigator values */ }
+  state.hw = hw;
+  return hw;
+}
 function renderHome(){
   const t = TIERS[state.tier];
+  const hw = state.hw || {};
   $("#tierNote").textContent = t.note;
   $("#recBig").textContent = t.big;
   $("#recBigNote").textContent = `Comfortable context ${t.ctx} · expected ${t.tok[0]}–${t.tok[1]} tok/s on this tier.`;
   const lm = loadedModel();
   $("#hwCards").innerHTML = [
-    ["CPU", "8 cores", "planner measured at first run"], ["RAM", "32 GB", "system memory, not VRAM"],
-    ["GPU", t.gpu, "local backend · CUDA"], ["Context", t.ctx, "comfortable for this tier"],
+    ["CPU", hw.cores ? `${hw.cores} cores` : "unknown", "navigator.hardwareConcurrency"],
+    ["RAM", hw.ramGB ? `~${hw.ramGB} GB` : "unknown", "navigator.deviceMemory"],
+    ["GPU", hw.gpuName ? `${hw.gpuName} · ${fmtBytes(hw.gpuTotal)}` : t.gpu, hw.gpuName ? "measured via llama-server memory.min" : "tier estimate"],
+    ["Context", hw.ctx ? `${hw.ctx} (server)` : t.ctx, hw.ctx ? "measured from /api/models" : "comfortable for this tier"],
     ["Server", lm ? lm.name : "idle", lm ? "running · local" : "no model loaded"]
   ].map(([h,v,p]) => `<div class="card"><h3>${h}</h3><div class="big">${v}</div><p>${p}</p></div>`).join("");
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tier]"); if (t){ state.tier = t.dataset.tier;
     document.querySelectorAll("#tierSeg button").forEach(b => b.classList.toggle("on", b === t));
-    renderHome(); syncSurfaces(); }
+    saveSettings(); renderHome(); syncSurfaces(); }
   if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big" && !isLoaded(x)) || state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
   // Start all = the recommended pair only: first big, then router. Pick by
   // serverStatus (not the stale loadedIds cache) and prefer the first big
@@ -718,6 +747,10 @@ document.addEventListener("click", e => {
 /* ----- Chat ----- */
 $("#view-chat").id = "chatView";
 $("#chatView").innerHTML = `
+  <div class="thread-bar">
+    <button class="btn sm" id="newThreadBtn" type="button" title="New chat">+ New</button>
+    <div class="thread-list" id="threadList"></div>
+  </div>
   <div class="msgs" id="msgs">
     <div class="msg assistant"><div class="who">Aetherin · Auto</div>
       <div>Hi — ask anything. Routing is <b>Auto</b>: the router decides between the loaded
@@ -735,30 +768,67 @@ $("#chatView").innerHTML = `
     <button class="btn sm" id="chatClear" type="button" title="Clear chat history">Clear</button>
   </form></div>`;
 $("#thinkBtn").addEventListener("click", e => e.currentTarget.classList.toggle("on"));
-/* ---------- chat history: capped, persisted, survives reload ---------- */
-function loadHistory(){
-  try { state.history = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); }
-  catch { state.history = []; }
-  if (!Array.isArray(state.history)) state.history = [];
-  state.history = state.history.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string");
+/* ---------- threads + settings: persisted, survives reload ---------- */
+const activeThread = () => state.threads.find(t => t.id === state.activeThreadId) || null;
+function newThreadId(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function loadThreads(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(THREADS_KEY) || "null");
+    if (raw && Array.isArray(raw.threads) && raw.threads.length){
+      state.threads = raw.threads.filter(t => t && t.id && Array.isArray(t.messages));
+      state.activeThreadId = raw.active && state.threads.some(t => t.id === raw.active) ? raw.active : state.threads[0].id;
+      return;
+    }
+  } catch { /* fall through to migration */ }
+  // One-time migration from the legacy single-history store.
+  let legacy = [];
+  try { legacy = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { legacy = []; }
+  if (Array.isArray(legacy) && legacy.length){
+    state.threads = [{ id: newThreadId(), title: "Previous chat", messages: legacy, created: Date.now(), updated: Date.now() }];
+    state.activeThreadId = state.threads[0].id;
+  }
+  try { localStorage.removeItem(HIST_KEY); } catch {}
 }
-function saveHistory(){
-  try { localStorage.setItem(HIST_KEY, JSON.stringify(state.history.slice(-HIST_MAX))); } catch { /* storage full / private mode */ }
+function saveThreads(){
+  try { localStorage.setItem(THREADS_KEY, JSON.stringify({ threads: state.threads, active: state.activeThreadId })); }
+  catch { /* storage full / private mode */ }
 }
 function pushHistory(role, content){
   if (!content) return;
-  state.history.push({role, content});
-  while (state.history.length > HIST_MAX) state.history.shift();
-  saveHistory();
+  let t = activeThread();
+  if (!t){ t = createThread(); }
+  t.messages.push({role, content});
+  while (t.messages.length > (state.settings.maxHistory || HIST_MAX)) t.messages.shift();
+  t.updated = Date.now();
+  if (t.messages.length === 2 && role === "user") t.title = content.slice(0, 48);
+  saveThreads();
+}
+function createThread(){
+  const t = { id: newThreadId(), title: "New chat", messages: [], created: Date.now(), updated: Date.now() };
+  state.threads.unshift(t);
+  state.activeThreadId = t.id;
+  saveThreads(); renderHistory(); renderThreadList();
+  return t;
+}
+function switchThread(id){
+  if (!state.threads.some(t => t.id === id)) return;
+  state.activeThreadId = id;
+  saveThreads(); renderHistory(); renderThreadList();
+}
+function deleteThread(id){
+  state.threads = state.threads.filter(t => t.id !== id);
+  if (state.activeThreadId === id) state.activeThreadId = state.threads[0]?.id || null;
+  if (!state.activeThreadId) createThread();
+  saveThreads(); renderHistory(); renderThreadList();
 }
 function renderHistory(){
-  // Rebuild #msgs from stored history. Returns the last assistant body element
-  // (or null) so callers can reuse the same rendering path as live chat.
+  // Rebuild #msgs from the active thread.
   const box = $("#msgs");
+  const t = activeThread();
   box.innerHTML = `<div class="msg assistant"><div class="who">Aetherin · Auto</div>
     <div>Hi — ask anything. Routing is <b>Auto</b>: the router decides between the loaded
     big model and the tiny router, and every answer shows why it was routed that way.</div></div>`;
-  for (const m of state.history){
+  for (const m of t?.messages || []){
     if (m.role === "user"){
       box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(m.content)}</div></div>`);
     } else {
@@ -767,10 +837,38 @@ function renderHistory(){
   }
   box.scrollTop = box.scrollHeight;
 }
+function renderThreadList(){
+  const el = $("#threadList"); if (!el) return;
+  el.innerHTML = state.threads.map(t => `
+    <div class="thread-row ${t.id === state.activeThreadId ? "on" : ""}" data-thread="${t.id}" title="${esc(t.title)}">
+      <span class="thread-title">${esc(t.title)}</span>
+      <button class="thread-del" data-del-thread="${t.id}" title="Delete thread" type="button">✕</button>
+    </div>`).join("");
+}
 $("#chatClear")?.addEventListener("click", () => {
-  state.history = []; saveHistory(); renderHistory();
+  if (state.threads.length > 1){ deleteThread(state.activeThreadId); }
+  else { const t = activeThread(); if (t){ t.messages = []; t.updated = Date.now(); } saveThreads(); renderHistory(); renderThreadList(); }
 });
-function routeFor(text){
+$("#newThreadBtn")?.addEventListener("click", () => createThread());
+document.addEventListener("click", e => {
+  const del = e.target.closest("[data-del-thread]");
+  if (del){ e.stopPropagation(); deleteThread(del.dataset.delThread); return; }
+  const row = e.target.closest("[data-thread]");
+  if (row) switchThread(row.dataset.thread);
+});
+function loadSettings(){
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (s && typeof s === "object") state.settings = { ...state.settings, ...s };
+  } catch {}
+  // Tier is a setting too; keep it in sync with state.tier.
+  if (typeof state.settings.tier === "string" && TIERS[state.settings.tier]) state.tier = state.settings.tier;
+}
+function saveSettings(){
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...state.settings, tier: state.tier })); } catch {}
+}
+// Heuristic fallback when the LLM classifier is off or unavailable.
+function routeHeuristic(text){
   const t = text.toLowerCase();
   const code = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(t);
   const chat = /\b(hi|hello|hey|who are you|what can you do)\b/.test(t);
@@ -778,15 +876,55 @@ function routeFor(text){
   const router = state.models.find(m => m.role === "router");
   const pick = code ? big : chat ? (router || big) : big;
   return {model: pick?.id || null, to: pick ? `${pick.name} · ${pick.role.toUpperCase()}` : "big · BIG",
-          via: code ? "llm-router+keyword" : "llm-router",
-          note: code ? "code keyword matched" : chat ? "short conversational turn" : "router confidence 0.87"};
+          via: "llm-router+keyword", note: code ? "code keyword matched" : chat ? "short conversational turn" : "router confidence 0.87"};
+}
+// LLM classifier: asks the loaded router model to classify intent. Falls
+// back to the heuristic on any error or when the classifier is disabled.
+async function classifyRoute(text){
+  if (!state.settings.classifier || !state.live) return routeHeuristic(text);
+  const router = state.models.find(m => m.role === "router" && isLoaded(m));
+  const big = state.models.find(m => m.role === "big" && isLoaded(m)) || state.models.find(m => m.role === "big");
+  if (!router || !big) return routeHeuristic(text);
+  try {
+    const resp = await fetch("/api/v1/chat/completions", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: router.id, temperature: 0,
+        messages: [{role: "system", content: "You are a routing classifier. Reply with exactly one word: CODE, CHAT, or GENERAL. CODE = programming, debugging, APIs, scripts. CHAT = greetings, identity, small talk. GENERAL = everything else."},
+                   {role: "user", content: text}]})
+    });
+    if (!resp.ok) return routeHeuristic(text);
+    const data = await resp.json();
+    const label = (data.choices?.[0]?.message?.content || "").trim().toUpperCase();
+    if (label.startsWith("CODE")) return {model: big.id, to: `${big.name} · BIG`, via: "llm-classifier", note: "classifier: CODE"};
+    if (label.startsWith("CHAT")) return {model: router.id, to: `${router.name} · ROUTER`, via: "llm-classifier", note: "classifier: CHAT"};
+    return {model: big.id, to: `${big.name} · BIG`, via: "llm-classifier", note: "classifier: GENERAL"};
+  } catch { return routeHeuristic(text); }
+}
+async function routeFor(text){
+  // Forced keywords always win (settings.forcedKeywords) and are checked
+  // before the classifier, so "write a python function" never hits the router.
+  if (state.settings.forcedKeywords){
+    const t = text.toLowerCase();
+    if (/\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(t)){
+      const big = state.models.find(m => m.role === "big") || state.models[0];
+      if (big) return {model: big.id, to: `${big.name} · BIG`, via: "llm-router+keyword", note: "forced keyword: code"};
+    }
+    if (/\b(hi|hello|hey|who are you|what can you do)\b/.test(t)){
+      const router = state.models.find(m => m.role === "router" && isLoaded(m)) || state.models.find(m => m.role === "router");
+      const big = state.models.find(m => m.role === "big") || state.models[0];
+      const pick = router || big;
+      if (pick) return {model: pick.id, to: `${pick.name} · ${pick.role.toUpperCase()}`, via: "llm-router+keyword", note: "forced keyword: greeting"};
+    }
+  }
+  if (state.settings.classifier && state.live) return classifyRoute(text);
+  return routeHeuristic(text);
 }
 // Streams one turn. `messages` is the full conversation (history + new turn);
 // `externalSignal` lets the caller abort mid-stream (Stop button).
 async function streamChat(modelId, messages, bodyEl, metaEl, externalSignal){
   const resp = await fetch("/api/v1/chat/completions", {
     signal: externalSignal, method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({model: modelId, messages, stream: true, temperature: 0.3})
+    body: JSON.stringify({model: modelId, messages, stream: true, temperature: state.settings.temperature ?? 0.3})
   });
   if (!resp.ok || !resp.body) throw new Error("chat request failed: " + resp.status);
   const reader = resp.body.getReader(), decoder = new TextDecoder();
@@ -846,7 +984,7 @@ $("#chatForm").addEventListener("submit", async e => {
   activeChatAbort = abort;
   const box = $("#msgs");
   box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(text)}</div></div>`);
-  const r = routeFor(text);
+  const r = await routeFor(text);
   const id = "a" + Date.now();
   box.insertAdjacentHTML("beforeend",
     `<div class="msg assistant" id="${id}"><div class="who">Aetherin · Auto</div>
@@ -859,7 +997,7 @@ $("#chatForm").addEventListener("submit", async e => {
     pushHistory("user", text);
     if (state.live && r.model){
       // Full conversation: prior history + this turn, so the model has context.
-      const reply = await streamChat(r.model, [...state.history], el, meta, abort.signal);
+      const reply = await streamChat(r.model, [...(activeThread()?.messages || [])], el, meta, abort.signal);
       if (reply) pushHistory("assistant", reply);
     } else {
       const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
@@ -901,11 +1039,12 @@ function renderModels(){
 $("#modelSearch").addEventListener("input", renderModels);
 
 /* ----- Fleet ----- */
+function renderFleet(){
 $("#view-fleet").innerHTML = `
   <h2>Fleet &amp; Devices</h2>
   <p class="lede">Compute pool: devices, health, inflight work and watts. Cloud is off by default; the audit table records every decision.</p>
   <div class="cards">
-    <div class="card hl"><h3>dGPU</h3><div class="big">ready</div><p>local · CUDA · ${TIERS[state.tier].gpu}</p></div>
+    <div class="card hl"><h3>dGPU</h3><div class="big">ready</div><p>local · CUDA · ${state.hw?.gpuName ? `${state.hw.gpuName} · ${fmtBytes(state.hw.gpuTotal)} (free ${fmtBytes(state.hw.gpuFree)})` : TIERS[state.tier].gpu}</p></div>
     <div class="card"><h3>iGPU</h3><div class="big">standby</div><p>shared memory · embeddings only</p></div>
     <div class="card"><h3>NPU</h3><div class="big">optional</div><p>present on High tier · 45+ TOPS</p></div>
     <div class="card"><h3>LAN peer</h3><div class="big">offline</div><p>add backend via form below</p></div>
@@ -917,12 +1056,16 @@ $("#view-fleet").innerHTML = `
   <div class="row" style="margin-top:16px"><button class="btn primary" id="addBackendBtn">Add backend</button>
   <label class="mut" style="font-size:13px"><input type="checkbox" id="cloudTgl"> allow_cloud (off by default)</label>
   <span class="mono" id="cloudState" style="color:var(--ax-accent)">allow_cloud = false</span></div>`;
-$("#cloudTgl").addEventListener("change", e => {
-  $("#cloudState").textContent = `allow_cloud = ${e.target.checked}`;
-});
-$("#addBackendBtn").addEventListener("click", () => {
-  alert("Adding a backend is not wired in the prototype yet — fleet backends come from PocketFleet's backends.py port (docs/ARCHITECTURE.md).");
-});
+  // Listeners live inside renderFleet: switchView re-renders this view, so
+  // binding at top level would throw (elements don't exist yet) and die.
+  $("#cloudTgl").addEventListener("change", e => {
+    state.settings.allowCloud = e.target.checked; saveSettings();
+    $("#cloudState").textContent = `allow_cloud = ${e.target.checked}`;
+  });
+  $("#addBackendBtn").addEventListener("click", () => {
+    alert("Adding a backend is not wired in the prototype yet — fleet backends come from PocketFleet's backends.py port (docs/ARCHITECTURE.md).");
+  });
+}
 
 /* ----- Routing ----- */
 $("#view-routing").innerHTML = `
@@ -933,15 +1076,17 @@ $("#view-routing").innerHTML = `
       <div class="seg" id="routeSeg"><button class="on">Single</button><button>Orchestration</button><button>Policy</button></div></div>
     <div class="row" style="margin-top:14px"><span class="mut">Big model</span><b>${TIERS[state.tier].big}</b>
     <span class="mut">Router</span><b>LFM 1.2B</b></div>
-    <div class="row" style="margin-top:14px"><label><input type="checkbox" checked> Classifier</label>
-    <label><input type="checkbox" checked> Forced keywords</label></div>
+    <div class="row" style="margin-top:14px"><label><input type="checkbox" id="classifierTgl" ${state.settings.classifier ? "checked" : ""}> Classifier (LLM)</label>
+    <label><input type="checkbox" id="forcedTgl" ${state.settings.forcedKeywords ? "checked" : ""}> Forced keywords</label></div>
     <div class="row" style="margin-top:14px"><input id="routeTest" placeholder="Try a prompt to see where it routes…"
       style="flex:1;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:9px 12px;outline:none">
     <button class="btn primary" id="routeGo">Test route</button></div>
     <p class="mono" id="routeOut" style="color:var(--ax-accent);min-height:20px"></p>
   </div>`;
-$("#routeGo").addEventListener("click", () => {
-  const r = routeFor($("#routeTest").value || "hello");
+$("#classifierTgl").addEventListener("change", e => { state.settings.classifier = e.target.checked; saveSettings(); });
+$("#forcedTgl").addEventListener("change", e => { state.settings.forcedKeywords = e.target.checked; saveSettings(); });
+$("#routeGo").addEventListener("click", async () => {
+  const r = await routeFor($("#routeTest").value || "hello");
   $("#routeOut").textContent = `→ ${r.to} · ${r.via} · why: ${r.note}`;
 });
 document.addEventListener("click", e => {
@@ -1003,15 +1148,23 @@ $("#fitReportBtn").addEventListener("click", () => {
 /* ----- Settings ----- */
 $("#view-settings").innerHTML = `
   <h2>Settings</h2>
-  <p class="lede">Server, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs.</p>
+  <p class="lede">Server, autostart, hotkey, theme, paths, storage, privacy defaults, updates, logs. Persisted locally (<code>localStorage</code>).</p>
   <div class="card" style="max-width:620px">
-    <div class="row" style="justify-content:space-between"><span>Autostart on login</span><input type="checkbox" checked></div>
+    <div class="row" style="justify-content:space-between"><span>Autostart on login</span><input type="checkbox" id="setAutostart" ${state.settings.autostart ? "checked" : ""}></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Overlay hotkey</span><b class="mono">Alt+Space</b></div>
-    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Server</span><b class="mono">127.0.0.1:8080</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Server</span><b class="mono">127.0.0.1:8903 → llama 9931</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Privacy default</span><b>Local only</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Theme</span><b>Aetherin dark</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>Temperature</span>
+      <input type="number" id="setTemp" min="0" max="2" step="0.1" value="${state.settings.temperature}" style="width:72px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span>History cap (messages)</span>
+      <input type="number" id="setMaxHistory" min="4" max="200" step="2" value="${state.settings.maxHistory}" style="width:72px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="iniEditorsBtn">Advanced: INI / TOML editors</button></div>
+    <p class="mono" id="settingsSaved" style="color:var(--ax-success)"></p>
   </div>`;
+$("#setAutostart").addEventListener("change", e => { state.settings.autostart = e.target.checked; saveSettings(); $("#settingsSaved").textContent = "saved"; });
+$("#setTemp").addEventListener("change", e => { const v = Math.min(2, Math.max(0, parseFloat(e.target.value) || 0.3)); state.settings.temperature = v; saveSettings(); $("#settingsSaved").textContent = "saved"; });
+$("#setMaxHistory").addEventListener("change", e => { const v = Math.min(200, Math.max(4, parseInt(e.target.value, 10) || 40)); state.settings.maxHistory = v; saveSettings(); $("#settingsSaved").textContent = "saved"; });
 $("#iniEditorsBtn").addEventListener("click", () => alert("INI/TOML editors are not wired in the prototype yet — config files (settings.json, fleet.toml, models.user.ini) are planned in docs/ARCHITECTURE.md."));
 
 /* ---------- overlay (Alt+Space) ---------- */
@@ -1022,7 +1175,7 @@ async function submitOverlay(){
   const inp = $("#ovInput"), text = inp.value.trim(); if (!text) return;
   inp.value = "";
   const lm = loadedModel();
-  const r = routeFor(text);
+  const r = await routeFor(text);
   $("#ovBody").innerHTML = `<p style="margin:0 0 8px"><b>You:</b> ${esc(text)}</p><p class="ans" id="ovAns"></p>`;
   if (state.live && !lm){
     $("#ovAns").textContent = "No model loaded — load one from the tray flyout first (▶ Load), then ask again.";
@@ -1031,7 +1184,7 @@ async function submitOverlay(){
   try {
     pushHistory("user", text);
     if (state.live && r.model){
-      const reply = await streamChat(r.model, [...state.history], $("#ovAns"), null);
+      const reply = await streamChat(r.model, [...(activeThread()?.messages || [])], $("#ovAns"), null);
       if (reply) pushHistory("assistant", reply);
     } else {
       const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code : REPLIES.default;
@@ -1051,7 +1204,16 @@ document.addEventListener("keydown", e => {
 /* ---------- clock / boot ---------- */
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
 $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
-(async () => { loadHistory(); await refreshModels(); renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); switchView("chat"); })();
+(async () => {
+  try { loadSettings(); } catch {}
+  try { loadThreads(); } catch {}
+  if (!state.threads.length){ try { createThread(); } catch {} }
+  try { await detectHardware(); } catch {}
+  try { await refreshModels(); } catch {}
+  try { renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); renderThreadList(); switchView("chat"); } catch {}
+  // Restore persisted toggles that live outside settings.
+  try { const ct = $("#cloudTgl"); if (ct){ ct.checked = !!state.settings.allowCloud; $("#cloudState").textContent = `allow_cloud = ${ct.checked}`; } } catch {}
+})();
 </script>
 </body>
 </html>
