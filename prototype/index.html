@@ -381,8 +381,10 @@ async function refreshModels(){
       progress: null, serverStatus: m.status?.value
     }));
     state.loadedIds = state.models.filter(m => m.serverStatus === "loaded").map(m => m.id);
-    const primary = state.loadedIds.find(id => id === prev) || state.loadedIds[0] || null;
-    state.loaded = primary || (prev && modelById(prev) ? prev : null);
+    // Primary = the big model when one is loaded (chat/overlay route to it by
+    // default); fall back to the previous primary, then the first loaded.
+    const bigLoaded = state.loadedIds.find(id => modelById(id)?.role === "big");
+    state.loaded = bigLoaded || state.loadedIds.find(id => id === prev) || state.loadedIds[0] || null;
     state.live = true;
     return true;
   } catch { state.live = false; state.models = state.demoModels; state.loaded = "demo-big"; state.loadedIds = ["demo-big"]; return false; }
@@ -391,13 +393,17 @@ function prettifyModelId(id){
   return id.replace(/^[^/]*\//, "").replace(/:Q[0-9_]+.*$/, "").replace(/-GGUF$/, "").replace(/[-_]/g, " ");
 }
 async function loadModel(id){
-  const m = modelById(id); if (!m) return;
+  if (!modelById(id)) return;
   if (!state.live){ // demo: animate, then mark loaded (no server)
+    const m = modelById(id);
     m.progress = 0; syncSurfaces();
     for (let v = 0; v <= 100; v += 20){ m.progress = v; syncSurfaces(); await new Promise(r => setTimeout(r, 120)); }
     m.progress = null; state.loaded = id; if (!state.loadedIds.includes(id)) state.loadedIds.push(id); syncSurfaces(); renderModels(); return;
   }
-  m.progress = 0; syncSurfaces();
+  // Live: progress is transient — do NOT mutate the model object. refreshModels()
+  // replaces state.models wholesale, so m.progress would be lost (and, if set on a
+  // stale object, a later syncSurfaces would re-render from dead state).
+  syncSurfaces();
   try {
     await api("models/load", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})}, 120000);
     for (let i = 0; i < 40; i++){
@@ -405,9 +411,8 @@ async function loadModel(id){
       if (modelById(id)?.serverStatus === "loaded") break;
       await new Promise(r => setTimeout(r, 1500));
     }
-    state.loaded = modelById(id)?.serverStatus === "loaded" ? id : state.loaded;
   } catch (e) { /* keep previous state; syncSurfaces reflects it */ }
-  m.progress = null; syncSurfaces(); renderModels();
+  await refreshModels(); syncSurfaces(); renderModels();
 }
 async function unloadModel(id){
   if (!state.live){ // demo: just clear local state
@@ -573,6 +578,12 @@ document.addEventListener("click", e => {
   const b = e.target.closest(".nav button"); if (b) switchView(b.dataset.view);
 });
 $("#winClose").addEventListener("click", () => { $("#mainWin").classList.add("hidden"); $("#launchBtn").classList.remove("on"); });
+// Minimise / maximise are real window controls in the desktop app; here they
+// toggle the main window's visibility so the buttons are never dead.
+document.querySelector('.wctl button[aria-label="Minimise"]')?.addEventListener("click", () => { $("#mainWin").classList.add("hidden"); $("#launchBtn").classList.remove("on"); });
+document.querySelector('.wctl button[aria-label="Maximise"]')?.addEventListener("click", () => { $("#mainWin").classList.toggle("hidden"); $("#launchBtn").classList.toggle("on", !$("#mainWin").classList.contains("hidden")); });
+$("#modePill").addEventListener("click", () => { switchView("routing"); });
+$("#bigPill").addEventListener("click", () => { switchView("models"); });
 $("#launchBtn").addEventListener("click", () => { $("#mainWin").classList.remove("hidden"); $("#launchBtn").classList.add("on"); });
 $("#trayBtn").addEventListener("click", () => {
   $("#flyout").classList.toggle("hidden"); $("#trayBtn").classList.toggle("on");
@@ -615,8 +626,16 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-tier]"); if (t){ state.tier = t.dataset.tier;
     document.querySelectorAll("#tierSeg button").forEach(b => b.classList.toggle("on", b === t));
     renderHome(); syncSurfaces(); }
-  if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
-  if (e.target.id === "startAll"){ (async () => { for (const m of state.models.filter(x => !isLoaded(x))) await loadModel(m.id); })(); }
+  if (e.target.id === "recLoad"){ const m = state.models.find(x => x.role === "big" && !isLoaded(x)) || state.models.find(x => x.role === "big"); if (m) loadModel(m.id); }
+  // Start all = the recommended pair only: first big, then router. Pick by
+  // serverStatus (not the stale loadedIds cache) and prefer the first big
+  // in catalog order, so a loaded sidecar big never blocks the main big.
+  if (e.target.id === "startAll"){ (async () => {
+    for (const role of ["big", "router"]){
+      const m = state.models.find(x => x.role === role && x.serverStatus !== "loaded" && x.serverStatus !== "loading");
+      if (m) await loadModel(m.id);
+    }
+  })(); }
   if (e.target.id === "stopAll"){ (async () => { for (const id of [...state.loadedIds]) await unloadModel(id); })(); }
 });
 
@@ -755,8 +774,15 @@ $("#view-fleet").innerHTML = `
   <table><thead><tr><th>Time</th><th>Decision</th><th>Backend</th><th>Reason</th></tr></thead>
   <tbody><tr><td class="mono">just now</td><td>kept local</td><td class="mono">dGPU</td><td>model fits · allow_cloud = false</td></tr>
   <tr><td class="mono">—</td><td>kept local</td><td class="mono">dGPU</td><td>router handled short turn</td></tr></tbody></table>
-  <div class="row" style="margin-top:16px"><button class="btn primary">Add backend</button>
-  <label class="mut" style="font-size:13px"><input type="checkbox" id="cloudTgl"> allow_cloud (off by default)</label></div>`;
+  <div class="row" style="margin-top:16px"><button class="btn primary" id="addBackendBtn">Add backend</button>
+  <label class="mut" style="font-size:13px"><input type="checkbox" id="cloudTgl"> allow_cloud (off by default)</label>
+  <span class="mono" id="cloudState" style="color:var(--ax-accent)">allow_cloud = false</span></div>`;
+$("#cloudTgl").addEventListener("change", e => {
+  $("#cloudState").textContent = `allow_cloud = ${e.target.checked}`;
+});
+$("#addBackendBtn").addEventListener("click", () => {
+  alert("Adding a backend is not wired in the prototype yet — fleet backends come from PocketFleet's backends.py port (docs/ARCHITECTURE.md).");
+});
 
 /* ----- Routing ----- */
 $("#view-routing").innerHTML = `
@@ -796,7 +822,9 @@ $("#view-tasks").innerHTML = `
     <tr><td>Rebuild docs site</td><td class="mono">this machine</td><td><span class="chip">queued</span></td><td class="mono">0</td>
       <td><div class="progress"><i style="width:0%"></i></div></td></tr>
   </tbody></table>
-  <div class="row" style="margin-top:16px"><button class="btn primary">Submit task</button><button class="btn">Register worker</button></div>`;
+  <div class="row" style="margin-top:16px"><button class="btn primary" id="submitTaskBtn">Submit task</button><button class="btn" id="registerWorkerBtn">Register worker</button></div>`;
+$("#submitTaskBtn").addEventListener("click", () => alert("Task submission is not wired in the prototype yet — the worker task board comes from PocketFleet (docs/ARCHITECTURE.md)."));
+$("#registerWorkerBtn").addEventListener("click", () => alert("Worker registration is not wired in the prototype yet — workers join via the PocketFleet protocol (docs/ARCHITECTURE.md)."));
 
 /* ----- Profiles ----- */
 $("#view-profiles").innerHTML = `
@@ -808,7 +836,29 @@ $("#view-profiles").innerHTML = `
     <tr><td>desktop-01</td><td>Medium</td><td class="mono">qwen2.5-32b Q4</td><td class="mono">41</td><td class="mono">182</td><td><span class="chip warn">tight VRAM</span></td></tr>
     <tr><td>laptop-01</td><td>Low</td><td class="mono">qwen2.5-3b Q4</td><td class="mono">12</td><td class="mono">9</td><td><span class="chip ok">fits</span></td></tr>
   </tbody></table>
-  <div class="row" style="margin-top:16px"><button class="btn primary">Run benchmark</button><button class="btn">Fit report for GGUF…</button></div>`;
+  <div class="row" style="margin-top:16px"><button class="btn primary" id="runBenchBtn">Run benchmark</button><button class="btn" id="fitReportBtn">Fit report for GGUF…</button></div>`;
+$("#runBenchBtn").addEventListener("click", async () => {
+  // Live measurement: send a short prompt to the loaded big model and report real tok/s.
+  const big = state.models.find(m => m.role === "big" && isLoaded(m));
+  if (!big){ alert("Load a big model first, then run a benchmark."); return; }
+  try {
+    const r = await fetch("/api/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: big.id, messages: [{role: "user", content: "Say hello in one sentence."}], stream: true, temperature: 0.3})});
+    if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+    const reader = r.body.getReader(); let timings = null;
+    for (;;){ const {done, value} = await reader.read(); if (done) break;
+      const txt = new TextDecoder().decode(value);
+      for (const line of txt.split("\n")){ if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim(); if (payload === "[DONE]") continue;
+        try { const c = JSON.parse(payload); if (c.timings) timings = c.timings; } catch {} }
+    }
+    alert(timings ? `Benchmark (${big.name}): ${timings.predicted_per_second.toFixed(1)} tok/s · ${timings.predicted_n} tokens` : "Benchmark finished (no timings reported).");
+  } catch (e){ alert("Benchmark failed: " + e.message); }
+});
+$("#fitReportBtn").addEventListener("click", () => {
+  const lm = loadedModel();
+  alert(lm ? `Fit report for ${lm.name}: ${lm.vram || "unknown"} · ctx 8192 · role ${lm.role} (measured by llama-server router).` : "Load a model first, then request a fit report.");
+});
 
 /* ----- Settings ----- */
 $("#view-settings").innerHTML = `
@@ -820,8 +870,9 @@ $("#view-settings").innerHTML = `
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Server</span><b class="mono">127.0.0.1:8080</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Privacy default</span><b>Local only</b></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span>Theme</span><b>Aetherin dark</b></div>
-    <div class="row" style="margin-top:16px"><button class="btn">Advanced: INI / TOML editors</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="iniEditorsBtn">Advanced: INI / TOML editors</button></div>
   </div>`;
+$("#iniEditorsBtn").addEventListener("click", () => alert("INI/TOML editors are not wired in the prototype yet — config files (settings.json, fleet.toml, models.user.ini) are planned in docs/ARCHITECTURE.md."));
 
 /* ---------- overlay (Alt+Space) ---------- */
 const overlay = $("#overlay");
