@@ -62,7 +62,81 @@ def _state_conn():
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    # Provider API keys live server-side only — never in the browser.
+    conn.execute("CREATE TABLE IF NOT EXISTS secrets (provider TEXT PRIMARY KEY, api_key TEXT NOT NULL, updated_at TEXT NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS catalog (id TEXT PRIMARY KEY, fetched_at TEXT NOT NULL, payload TEXT NOT NULL)")
     return conn
+
+# --- Cloud catalog (models.dev) -------------------------------------------------
+# Cached in SQLite, refreshed on demand (TTL 24h). Only providers with an
+# OpenAI-compatible base URL are usable through the bridge proxy.
+MODELS_DEV_URL = "https://models.dev/api.json"
+CATALOG_TTL = 24 * 3600
+
+def _catalog_fresh():
+    with STATE_LOCK, _state_conn() as conn:
+        row = conn.execute("SELECT fetched_at, payload FROM catalog WHERE id='models.dev'").fetchone()
+    if not row:
+        return None
+    try:
+        import time as _t
+        if _t.time() - float(row["fetched_at"]) > CATALOG_TTL:
+            return None
+        return json.loads(row["payload"])
+    except Exception:
+        return None
+
+def _catalog_fetch():
+    cached = _catalog_fresh()
+    if cached:
+        return cached
+    # models.dev rejects urllib's default UA with 403; send a browser-like one.
+    req = urllib.request.Request(MODELS_DEV_URL, headers={"User-Agent": "AetherinBridge/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read()
+    data = json.loads(raw)
+    with STATE_LOCK, _state_conn() as conn:
+        conn.execute("INSERT INTO catalog(id, fetched_at, payload) VALUES('models.dev', ?, ?) "
+                     "ON CONFLICT(id) DO UPDATE SET fetched_at=excluded.fetched_at, payload=excluded.payload",
+                     (str(time.time()), raw.decode("utf-8", "replace")))
+        conn.commit()
+    return data
+
+def cloud_providers():
+    """Return usable (OpenAI-compatible) providers from the cached catalog."""
+    data = _catalog_fetch()
+    out = []
+    for pid, p in sorted(data.items()):
+        api = p.get("api")
+        if not api or not api.startswith("http"):
+            continue  # SDK-only providers (Anthropic, Google, ...) need adapters
+        models = p.get("models") or {}
+        out.append({"id": pid, "name": p.get("name") or pid, "api": api,
+                    "env": (p.get("env") or [None])[0], "model_count": len(models),
+                    "models": [{"id": mid, "name": m.get("name") or mid,
+                                "context": (m.get("limit") or {}).get("context"),
+                                "cost": m.get("cost")} for mid, m in list(models.items())[:200]]})
+    return out
+
+def get_secret(provider: str):
+    with STATE_LOCK, _state_conn() as conn:
+        row = conn.execute("SELECT api_key FROM secrets WHERE provider=?", (provider,)).fetchone()
+    return row["api_key"] if row else None
+
+def set_secret(provider: str, api_key: str):
+    if not provider or not api_key:
+        raise ValueError("provider and api_key required")
+    with STATE_LOCK, _state_conn() as conn:
+        conn.execute("INSERT INTO secrets(provider, api_key, updated_at) VALUES(?, ?, ?) "
+                     "ON CONFLICT(provider) DO UPDATE SET api_key=excluded.api_key, updated_at=excluded.updated_at",
+                     (provider, api_key, str(time.time())))
+        conn.commit()
+    return True
+
+def list_secrets():
+    with STATE_LOCK, _state_conn() as conn:
+        return [{"provider": r["provider"], "has_key": bool(r["api_key"]), "updated_at": r["updated_at"]}
+                for r in conn.execute("SELECT provider, api_key, updated_at FROM secrets ORDER BY provider")]
 
 def get_settings() -> dict:
     with STATE_LOCK, _state_conn() as conn:
@@ -207,6 +281,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception: pass
         except Exception as e:
             self._send_json(502, {"error": f"llama-server unreachable at {self.server.llama_url}: {e}"})
+    def _proxy_cloud(self, provider: str, model: str, data: bytes):
+        """Proxy an OpenAI-compatible chat request to a cloud provider.
+
+        Keys are read from the secrets table only. The response is streamed
+        byte-for-byte (SSE-safe), exactly like the local llama proxy.
+        """
+        api_key = get_secret(provider)
+        if not api_key:
+            return self._send_json(401, {"error": f"no API key for provider {provider!r} — add one in Settings"})
+        try:
+            provider_info = next((p for p in cloud_providers() if p["id"] == provider), None)
+        except Exception as e:
+            return self._send_json(502, {"error": f"catalog unavailable: {e}"})
+        if not provider_info:
+            return self._send_json(404, {"error": f"unknown provider {provider!r}"})
+        try:
+            body = json.loads(data.decode("utf-8")) if data else {}
+        except Exception:
+            return self._send_json(400, {"error": "invalid JSON body"})
+        body["model"] = model  # never trust a client-supplied model for a keyed provider
+        url = provider_info["api"].rstrip("/") + "/chat/completions"
+        req = urllib.request.Request(
+            url, data=json.dumps(body).encode(), method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                self.send_response(resp.status)
+                for k, v in resp.headers.items():
+                    if k.lower() not in ("transfer-encoding", "connection", "content-length"):
+                        self.send_header(k, v)
+                self.end_headers()
+                while True:
+                    chunk = resp.read(8192)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except urllib.error.HTTPError as e:
+            self.send_response(e.code)
+            self.end_headers()
+            try:
+                self.wfile.write(e.read())
+            except Exception:
+                pass
+        except Exception as e:
+            self._send_json(502, {"error": f"cloud provider {provider!r} unreachable: {e}"})
+
     @staticmethod
     def _pid_alive(pid_str):
         try:
@@ -244,6 +364,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if key == "state":
                 self._send_json(200, get_state())
                 return
+            if key == "cloud/providers":
+                try:
+                    self._send_json(200, {"providers": cloud_providers(), "keys": list_secrets()})
+                except Exception as e:
+                    self._send_json(502, {"error": f"catalog unavailable: {e}"})
+                return
             if key == "service":
                 # Supervisor status: the bridge itself is up; whether a
                 # supervisor (tools/service.py) owns it is a marker file.
@@ -276,6 +402,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/"):
             key = self.path[5:].split("?")[0]
+            if key == "cloud/chat":
+                # Body: {provider, model, messages, stream, ...} — provider
+                # must have a stored key and allowCloud must be enabled.
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                    data = json.loads(self.rfile.read(length)) if length else {}
+                except Exception:
+                    return self._send_json(400, {"error": "invalid JSON body"})
+                if not get_settings().get("allowCloud"):
+                    return self._send_json(403, {"error": "cloud models disabled (allow_cloud=false) — enable in Settings"})
+                provider, model = data.get("provider"), data.get("model")
+                if not provider or not model:
+                    return self._send_json(400, {"error": "provider and model required"})
+                self._proxy_cloud(provider, model, json.dumps(data).encode())
+                return
+            if key == "cloud/key":
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                    data = json.loads(self.rfile.read(length)) if length else {}
+                except Exception:
+                    return self._send_json(400, {"error": "invalid JSON body"})
+                try:
+                    set_secret(data.get("provider", ""), data.get("api_key", ""))
+                    self._send_json(200, {"ok": True, "provider": data["provider"]})
+                except ValueError as e:
+                    self._send_json(400, {"error": str(e)})
+                return
             if key in ("settings", "state"):
                 try:
                     length = int(self.headers.get("Content-Length") or 0)
