@@ -118,24 +118,27 @@ and tier switching in one surface are reflected in the others immediately.</p>
 <p>When served without the bridge (e.g., GitHub Pages or plain HTTP server), the
 prototype runs in demo mode:</p>
 <ul>
-<li><strong>Chat</strong> streams a canned reply and shows the routing provenance, as
-  <code>UI.md</code> requires: <code>routed to: big · BIG · llm-router+keyword · why: code
-  keyword matched</code> plus <code>92 tok/s · 5.4 s · CUDA · local</code>. The tier selects
-  the tok/s range and the "big" model from <code>SYSTEM-TIERS.md</code>.</li>
+<li><strong>Chat</strong> streams a canned reply (rendered as Markdown) with a ■ Stop
+  button, shows the routing provenance as <code>UI.md</code> requires, and keeps a
+  capped, persisted chat history (last 40 entries, <code>localStorage</code>) that is
+  restored on reload. The tier selects the tok/s range and the "big" model
+  from <code>SYSTEM-TIERS.md</code>.</li>
 <li><strong>Home</strong> switches Low / Medium / High and recomputes the recommendation,
   GPU line and tok/s expectations — the same tiers the docs define.</li>
 <li><strong>Flyout</strong> load/download actions animate progress and cancel; the update
   banner dismisses. Hub search filters a local list.</li>
-<li><strong>Overlay</strong> remembers the last prompt in the page; with no model loaded it
-  says so instead of failing silently.</li>
+<li><strong>Overlay</strong> shares the same chat history; with no model loaded (live mode)
+  it says so instead of failing silently.</li>
 </ul>
 <h2 id="how-it-behaves-live-backend">How it behaves (live backend)</h2>
 <p>When served via the bridge with llama-server running:</p>
 <ul>
-<li><strong>Chat</strong> streams real replies from the local LLM via SSE (<code>/api/v1/chat/completions</code>),
-  with actual token/s metrics extracted from the <code>timings</code> chunk:
-  <code>67 tok/s · 202 tok · CUDA · local</code>. The model selection uses the actual
-  model IDs returned by the server.</li>
+<li><strong>Chat</strong> streams real replies from the local LLM via SSE (<code>/api/v1/chat/completions</code>)
+  with the full conversation history, renders Markdown, and supports
+  ■ Stop (aborts the stream, keeps the partial reply). Actual token/s
+  metrics come from the <code>timings</code> chunk: <code>67 tok/s · 202 tok · CUDA · local</code>.
+  The model selection uses the actual model IDs returned by the server.
+  Quant, size and VRAM estimates come from the server's <code>meta</code> / <code>memory.min</code>.</li>
 <li><strong>Models</strong> table shows real models discovered from llama-server (<code>GET /api/models</code>),
   with live <code>serverStatus</code> chips (unloaded/loading/loaded). Load/Stop buttons
   call <code>POST /api/models/load</code> and <code>POST /api/models/unload</code>, then refresh.</li>
@@ -147,11 +150,13 @@ prototype runs in demo mode:</p>
 </ul>
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>
-<li>Not a production app: no persistence, no OS tray icon, no system service
-  integration. The state resets on reload. In live backend mode, the actual
-  llama-server and bridge processes must be managed externally.</li>
-<li>No Hugging Face Hub downloads yet (demo mode only). Live backend mode
-  assumes models are already present in the llama-server <code>--models-dir</code>.</li>
+<li>Not a production app: no OS tray icon, no system service integration, and
+  no settings persistence. Only chat history is persisted (<code>localStorage</code>).
+  In live backend mode, the actual llama-server and bridge processes must
+  be managed externally.</li>
+<li>Hugging Face downloads are wired via the bridge (<code>POST /api/download</code>).
+  Multi-file GGUFs (split shards) are refused in the UI with an explanation;
+  single-file GGUFs download into <code>~/.llama/models</code> and are then loadable.</li>
 <li>Visual decisions follow <code>docs/DESIGN.md</code> and <code>docs/UI.md</code> (cyan → violet
   signal palette, <code>#0B0D0E</code> surfaces, mono provenance lines). Fidelity is
   layout-level, not pixel-level: the WinUI Mica backdrop is approximated with
@@ -162,13 +167,12 @@ prototype runs in demo mode:</p>
 </ul>
 <h2 id="next-steps">Next steps</h2>
 <ol>
-<li>Wire the flyout's Load/Download actions to the Hugging Face Hub (real downloads;
-   llama-server load/unload is already wired).</li>
 <li>Add actual hardware detection and measured profiles (<code>docs/SYSTEM-TIERS.md</code>)
    to replace the manual tier switcher.</li>
-<li>Add persistence (SQLite or similar) for settings, loaded model state, and
-   chat history.</li>
+<li>Add persistence (SQLite or similar) for settings and loaded model state.
+   Chat history is already persisted in <code>localStorage</code>.</li>
 <li>Integrate OS tray icon and system service (for true desktop app behavior).</li>
+<li>Replace the keyword router with an LLM classifier.</li>
 </ol>
   </main>
   <footer class="footer">
