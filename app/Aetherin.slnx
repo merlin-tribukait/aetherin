@@ -38,6 +38,10 @@
         <Platform Solution="*|*" Project="Any CPU" />
     </Project>
     <Project Path="Aetherin.Routing.Tests/Aetherin.Routing.Tests.csproj" />
+    <Project Path="Aetherin.Profiles/Aetherin.Profiles.csproj">
+        <Platform Solution="*|*" Project="Any CPU" />
+    </Project>
+    <Project Path="Aetherin.Profiles.Tests/Aetherin.Profiles.Tests.csproj" />
     <Project Path="Aetherin.Tests/Aetherin.Tests.csproj" />
     <Properties Name="Visual Studio">
         <!-- Support is provisionally available on Visual Studio 17.10 and later versions. -->

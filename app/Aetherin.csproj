@@ -46,7 +46,7 @@
 
         <!-- Exclude nested sub-project directories from the default item globs.
              They are compiled by their own .csproj files, not by this one. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Aetherin.Common\**;Aetherin.HuggingFace\**;Aetherin.Engine\**;Aetherin.Engine.Tests\**;Aetherin.Catalog\**;Aetherin.Tests\**;Aetherin.Fleet\**;Aetherin.Fleet.Tests\**;Aetherin.Routing\**;Aetherin.Routing.Tests\**</DefaultItemExcludes>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Aetherin.Common\**;Aetherin.HuggingFace\**;Aetherin.Engine\**;Aetherin.Engine.Tests\**;Aetherin.Catalog\**;Aetherin.Tests\**;Aetherin.Fleet\**;Aetherin.Fleet.Tests\**;Aetherin.Routing\**;Aetherin.Routing.Tests\**;Aetherin.Profiles\**;Aetherin.Profiles.Tests\**</DefaultItemExcludes>
 
         <!-- App Options -->
         <UseRidGraph>true</UseRidGraph>
@@ -165,6 +165,7 @@
         <ProjectReference Include="Aetherin.Engine\Aetherin.Engine.csproj" />
         <ProjectReference Include="Aetherin.Fleet\Aetherin.Fleet.csproj" />
         <ProjectReference Include="Aetherin.Routing\Aetherin.Routing.csproj" />
+        <ProjectReference Include="Aetherin.Profiles\Aetherin.Profiles.csproj" />
     </ItemGroup>
 
     <!-- 

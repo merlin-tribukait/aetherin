@@ -126,6 +126,12 @@
           "Aetherin.Common": "[1.0.0, )"
         }
       },
+      "aetherin.profiles": {
+        "type": "Project",
+        "dependencies": {
+          "Aetherin.Engine": "[1.0.0, )"
+        }
+      },
       "aetherin.routing": {
         "type": "Project",
         "dependencies": {
