@@ -322,8 +322,11 @@ async function api(path, opts = {}, timeoutMs = 60000){
     return body;
   } finally { clearTimeout(timer); }
 }
+const HIST_KEY = "aetherin.chatHistory.v1";
+const HIST_MAX = 40; // turns (user+assistant pairs) kept in memory + localStorage
 window.state = {
   tier:"medium", loaded:null, loadedIds:[], live:false, // loaded = primary id; loadedIds = all loaded (server is source of truth)
+  history:[], // [{role, content}] — last HIST_MAX turns, persisted to localStorage
   models:[], // filled from GET /api/models; demo rows used only if server unreachable
   demoModels:[
     {id:"demo-big", name:"Qwopus 9B Coder", params:"9B · Q5_K_M", size:"5.6 GB", role:"big", badges:["Audio","Video"], progress:null},
@@ -655,8 +658,45 @@ $("#chatView").innerHTML = `
       <button type="button" id="thinkBtn" class="on" title="Thinking">💭</button>
     </div>
     <button class="send" id="chatSend">Send</button>
+    <button class="send stop" id="chatStop" type="button" hidden>■ Stop</button>
+    <button class="btn sm" id="chatClear" type="button" title="Clear chat history">Clear</button>
   </form></div>`;
 $("#thinkBtn").addEventListener("click", e => e.currentTarget.classList.toggle("on"));
+/* ---------- chat history: capped, persisted, survives reload ---------- */
+function loadHistory(){
+  try { state.history = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); }
+  catch { state.history = []; }
+  if (!Array.isArray(state.history)) state.history = [];
+  state.history = state.history.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string");
+}
+function saveHistory(){
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(state.history.slice(-HIST_MAX))); } catch { /* storage full / private mode */ }
+}
+function pushHistory(role, content){
+  if (!content) return;
+  state.history.push({role, content});
+  while (state.history.length > HIST_MAX) state.history.shift();
+  saveHistory();
+}
+function renderHistory(){
+  // Rebuild #msgs from stored history. Returns the last assistant body element
+  // (or null) so callers can reuse the same rendering path as live chat.
+  const box = $("#msgs");
+  box.innerHTML = `<div class="msg assistant"><div class="who">Aetherin · Auto</div>
+    <div>Hi — ask anything. Routing is <b>Auto</b>: the router decides between the loaded
+    big model and the tiny router, and every answer shows why it was routed that way.</div></div>`;
+  for (const m of state.history){
+    if (m.role === "user"){
+      box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(m.content)}</div></div>`);
+    } else {
+      box.insertAdjacentHTML("beforeend", `<div class="msg assistant"><div class="who">Aetherin · Auto</div><div class="body">${esc(m.content)}</div></div>`);
+    }
+  }
+  box.scrollTop = box.scrollHeight;
+}
+$("#chatClear")?.addEventListener("click", () => {
+  state.history = []; saveHistory(); renderHistory();
+});
 function routeFor(text){
   const t = text.toLowerCase();
   const code = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(t);
@@ -668,15 +708,17 @@ function routeFor(text){
           via: code ? "llm-router+keyword" : "llm-router",
           note: code ? "code keyword matched" : chat ? "short conversational turn" : "router confidence 0.87"};
 }
-async function streamChat(modelId, text, bodyEl, metaEl){
-  const ctrl = new AbortController();
+// Streams one turn. `messages` is the full conversation (history + new turn);
+// `externalSignal` lets the caller abort mid-stream (Stop button).
+async function streamChat(modelId, messages, bodyEl, metaEl, externalSignal){
   const resp = await fetch("/api/v1/chat/completions", {
-    signal: ctrl.signal, method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({model: modelId, messages: [{role: "user", content: text}], stream: true, temperature: 0.3})
+    signal: externalSignal, method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({model: modelId, messages, stream: true, temperature: 0.3})
   });
   if (!resp.ok || !resp.body) throw new Error("chat request failed: " + resp.status);
   const reader = resp.body.getReader(), decoder = new TextDecoder();
   let buf = "", full = "", timings = null;
+  try {
   for (;;){
     const {done, value} = await reader.read(); if (done) break;
     buf += decoder.decode(value, {stream: true});
@@ -694,6 +736,13 @@ async function streamChat(modelId, text, bodyEl, metaEl){
       } catch { /* partial line */ }
     }
   }
+  } catch (e) {
+    if (e?.name === "AbortError" && externalSignal?.aborted){
+      if (metaEl) metaEl.textContent = "stopped · partial · local";
+      return full;
+    }
+    throw e;
+  }
   if (metaEl) metaEl.textContent = timings
     ? `${timings.predicted_per_second.toFixed(0)} tok/s · ${timings.predicted_n} tok · CUDA · local`
     : "streamed · local";
@@ -704,17 +753,23 @@ const REPLIES = {
   chat:"I am Aetherin, a local-first assistant. I run on this machine through the llama.cpp server, so your prompts stay on your device unless you opt into a cloud backend.",
   default:"That one needs a closer look — in a real build I would check the relevant docs, measure the actual hardware instead of guessing, and verify against the running server before answering."
 };
-function streamInto(el, text, done){
+function streamInto(el, text, done, signal){
   let i = 0; el.innerHTML = "";
   const timer = setInterval(() => {
+    if (signal?.aborted){ clearInterval(timer); done && done(text.slice(0, i)); return; }
     i += 3; el.textContent = text.slice(0, i);
-    if (i >= text.length){ clearInterval(timer); done && done(); }
+    if (i >= text.length){ clearInterval(timer); done && done(text); }
   }, 18);
 }
+let activeChatAbort = null;
+$("#chatStop").addEventListener("click", () => { activeChatAbort?.abort(); });
 $("#chatForm").addEventListener("submit", async e => {
   e.preventDefault();
   const inp = $("#chatInput"), text = inp.value.trim(); if (!text) return;
   inp.value = ""; $("#chatSend").disabled = true;
+  const stopBtn = $("#chatStop"); stopBtn.hidden = false;
+  const abort = new AbortController();
+  activeChatAbort = abort;
   const box = $("#msgs");
   box.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You</div><div>${esc(text)}</div></div>`);
   const r = routeFor(text);
@@ -727,18 +782,29 @@ $("#chatForm").addEventListener("submit", async e => {
   box.scrollTop = box.scrollHeight;
   const el = document.querySelector(`#${id} .body`), meta = document.querySelector(`#${id}-meta`);
   try {
+    pushHistory("user", text);
     if (state.live && r.model){
-      await streamChat(r.model, text, el, meta);
+      // Full conversation: prior history + this turn, so the model has context.
+      const reply = await streamChat(r.model, [...state.history], el, meta, abort.signal);
+      if (reply) pushHistory("assistant", reply);
     } else {
       const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code
                   : /\b(hi|hello|hey|who are you|what can you do)\b/.test(text.toLowerCase()) ? REPLIES.chat : REPLIES.default;
-      await new Promise(res => streamInto(el, reply, res));
-      meta.textContent = "demo reply · no server · start via prototype/backend/serve.py";
+      const typed = await new Promise(res => streamInto(el, reply, res, abort.signal));
+      if (typed) pushHistory("assistant", typed);
+      meta.textContent = abort.signal.aborted ? "stopped · partial · demo" : "demo reply · no server · start via prototype/backend/serve.py";
     }
   } catch (err) {
-    el.textContent = "Request failed: " + err.message + ". Is the bridge (serve.py) and llama-server running?";
-    meta.textContent = "error";
-  } finally { $("#chatSend").disabled = false; box.scrollTop = box.scrollHeight; }
+    if (!abort.signal.aborted){
+      el.textContent = "Request failed: " + err.message + ". Is the bridge (serve.py) and llama-server running?";
+      meta.textContent = "error";
+    }
+  } finally {
+    stopBtn.hidden = true;
+    $("#chatSend").disabled = false;
+    activeChatAbort = null;
+    box.scrollTop = box.scrollHeight;
+  }
 });
 
 /* ----- Models ----- */
@@ -889,10 +955,14 @@ async function submitOverlay(){
     return;
   }
   try {
-    if (state.live && r.model) await streamChat(r.model, text, $("#ovAns"), null);
-    else {
+    pushHistory("user", text);
+    if (state.live && r.model){
+      const reply = await streamChat(r.model, [...state.history], $("#ovAns"), null);
+      if (reply) pushHistory("assistant", reply);
+    } else {
       const reply = /\b(code|python|javascript|function|bug|fix|refactor|regex|api|rust|script|implement)\b/.test(text.toLowerCase()) ? REPLIES.code : REPLIES.default;
-      await new Promise(res => streamInto($("#ovAns"), `${reply}\n\n— ${r.to} · ${r.via} · demo · local`, res));
+      const typed = await new Promise(res => streamInto($("#ovAns"), `${reply}\n\n— ${r.to} · ${r.via} · demo · local`, res));
+      if (typed) pushHistory("assistant", typed);
     }
   } catch (err) { $("#ovAns").textContent = "Request failed: " + err.message; }
 }
@@ -907,7 +977,7 @@ document.addEventListener("keydown", e => {
 /* ---------- clock / boot ---------- */
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
 $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
-(async () => { await refreshModels(); renderHome(); renderModels(); renderHub(); syncSurfaces(); switchView("chat"); })();
+(async () => { loadHistory(); await refreshModels(); renderHome(); renderModels(); renderHub(); syncSurfaces(); renderHistory(); switchView("chat"); })();
 </script>
 </body>
 </html>
