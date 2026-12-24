@@ -172,7 +172,10 @@ public sealed partial class ChatWindow : Window
         }
         catch (OperationCanceledException)
         {
+            // Persist the partial reply — Stop must not lose what arrived.
             assistant.Content += " [stopped]";
+            _thread = ChatHistory.Append(thread,
+                new ChatMessage("assistant", assistant.Content, assistant.Provenance));
         }
         catch (Exception ex)
         {

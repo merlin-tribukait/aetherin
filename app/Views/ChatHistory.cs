@@ -47,7 +47,8 @@ public static class ChatHistory
     public const int MaxMessagesPerThread = 40;
     public const int MaxThreads = 20;
 
-    public static string Path => System.IO.Path.Combine(AppData.Root, "chat", "threads.json");
+    public static string Path { get; internal set; } =
+        System.IO.Path.Combine(AppData.Root, "chat", "threads.json");
 
     /// <summary>Load all threads, newest first. Empty (never throws) on any
     /// missing/corrupt file — chat history is a nicety, not a gate.</summary>

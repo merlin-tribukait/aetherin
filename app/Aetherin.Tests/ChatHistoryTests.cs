@@ -13,20 +13,23 @@ namespace Aetherin.Tests;
 /// </summary>
 public class ChatHistoryTests : IDisposable
 {
-    private readonly string _backupDir;
-    private readonly string _backupFile;
+    private readonly string _originalPath;
+    private readonly string _tempDir;
 
     public ChatHistoryTests()
     {
-        _backupDir = ChatHistory.Path;
-        _backupFile = _backupDir + ".test-backup";
-        if (File.Exists(_backupDir)) File.Move(_backupDir, _backupFile);
+        // Isolate to a per-instance temp file: xunit runs test classes in
+        // parallel, and the real %LOCALAPPDATA% file must never be touched.
+        _originalPath = ChatHistory.Path;
+        _tempDir = Path.Combine(Path.GetTempPath(), "aetherin-chat-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempDir);
+        ChatHistory.Path = Path.Combine(_tempDir, "threads.json");
     }
 
     public void Dispose()
     {
-        if (File.Exists(ChatHistory.Path)) File.Delete(ChatHistory.Path);
-        if (File.Exists(_backupFile)) File.Move(_backupFile, _backupDir);
+        ChatHistory.Path = _originalPath;
+        Directory.Delete(_tempDir, recursive: true);
     }
 
     [Fact]
