@@ -150,8 +150,8 @@ prototype runs in demo mode:</p>
 </ul>
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>
-<li>Not a production app: no OS tray icon, no system service integration, and
-  no settings persistence. Only chat history is persisted (<code>localStorage</code>).
+<li>Not a production app: no OS tray icon and no system service integration.
+  Chat threads and settings are persisted in <code>localStorage</code>.
   In live backend mode, the actual llama-server and bridge processes must
   be managed externally.</li>
 <li>Hugging Face downloads are wired via the bridge (<code>POST /api/download</code>).
@@ -167,12 +167,10 @@ prototype runs in demo mode:</p>
 </ul>
 <h2 id="next-steps">Next steps</h2>
 <ol>
-<li>Add actual hardware detection and measured profiles (<code>docs/SYSTEM-TIERS.md</code>)
-   to replace the manual tier switcher.</li>
-<li>Add persistence (SQLite or similar) for settings and loaded model state.
-   Chat history is already persisted in <code>localStorage</code>.</li>
 <li>Integrate OS tray icon and system service (for true desktop app behavior).</li>
-<li>Replace the keyword router with an LLM classifier.</li>
+<li>Replace the <code>localStorage</code> persistence with SQLite for settings and loaded
+   model state (threads/history already persist locally).</li>
+<li>Add a real WinUI/C# app shell (see <code>docs/ARCHITECTURE.md</code>).</li>
 </ol>
   </main>
   <footer class="footer">
