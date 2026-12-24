@@ -57,6 +57,16 @@ Three surfaces, modelled on the llama.app app (WinUI, `Llama-Windows`):
 One in-memory state object drives all three: loading, stopping, downloading
 and tier switching in one surface are reflected in the others immediately.
 
+Fourth surface, opened from the taskbar **Console** button: a full-screen
+management console (Overview, Models, Service, Users & Roles, Settings,
+Audit log) in the docs-site shell — fixed 264px sidebar with a filter,
+sticky breadcrumb topbar, centered 1024px content, off-canvas sidebar at
+≤900px. It reuses the same state, `loadModel`/`unloadModel`,
+`refreshModels` and the demo/live split; roles (admin/operator/viewer) are
+a local demo gate only, not authentication, and the audit log persists
+locally in `localStorage` (`aetherin.console.v1`). A standalone fake-data
+preview lives at `prototype/dummy.html` (no backend, resets on reload).
+
 ## How it behaves (demo mode, no backend)
 
 When served without the bridge (e.g., GitHub Pages or plain HTTP server), the

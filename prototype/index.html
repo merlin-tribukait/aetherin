@@ -219,25 +219,46 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .ov-foot input:focus{border-color:var(--ax-accent)}
 .ov-hint{padding:0 16px 14px;font:11.5px var(--font-mono);color:var(--ax-text-3)}
 .empty{color:var(--ax-text-3);font-size:13.5px}
-/* ---------- full-screen admin console ---------- */
-#console{position:fixed;inset:0 0 44px;z-index:80;display:flex;flex-direction:column;background:var(--ax-bg)}
+/* ---------- full-screen admin console (docs shell, adapted) ---------- */
+/* Fixed sidebar + sticky breadcrumb topbar + centered content, after
+   assets/css/aetherin.css (.sidebar/.main/.topbar/.content) — not a copy:
+   the sidebar is a flex child of #console so the taskbar stays visible,
+   and the topbar carries the console role gate instead of doc meta. */
+#console{position:fixed;inset:0 0 44px;z-index:80;display:flex;background:var(--ax-bg)}
 #console.hidden{display:none}
-.cons-top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--ax-border-subtle);background:var(--ax-surface-1)}
-.cons-top img{width:24px;height:24px}
-.cons-top .t{font:700 15px var(--font-heading);letter-spacing:.06em;text-transform:uppercase}
-.cons-top .t small{display:block;font:400 11px var(--font-mono);letter-spacing:0;text-transform:none;color:var(--ax-text-3)}
-.cons-top select{background:var(--ax-surface-2);color:var(--ax-text-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:7px 10px;font:600 12.5px var(--font-sans)}
-.cons-body{display:flex;flex:1;min-height:0}
-.cons-nav{width:220px;flex:none;padding:14px 10px;border-right:1px solid var(--ax-border-subtle);display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.cons-nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:var(--radius-md);color:var(--ax-text-2);font-size:14px;border-left:2px solid transparent}
-.cons-nav button:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+.cons-sidebar{width:264px;flex:none;display:flex;flex-direction:column;overflow-y:auto;padding:20px 16px;background:var(--ax-bg-subtle);border-right:1px solid var(--ax-border-subtle)}
+.cons-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.cons-brand img{width:38px;height:42px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(56,232,255,.35)) drop-shadow(0 0 18px rgba(139,107,255,.25))}
+.cons-brand .name{font:700 19px/1 var(--font-heading);letter-spacing:.04em;text-transform:uppercase}
+.cons-brand .sub{color:var(--ax-text-3);font:11px/1.4 var(--font-mono);margin-top:3px}
+.cons-search{width:100%;margin-bottom:16px;background:var(--ax-surface-1);color:var(--ax-text-1);border:1px solid var(--ax-border);border-radius:var(--radius-sm);padding:8px 12px;font:13px var(--font-sans);outline:none}
+.cons-search:focus{border-color:var(--ax-accent);box-shadow:0 0 0 3px var(--ax-accent-subtle)}
+.cons-group-title{color:var(--ax-text-3);font:700 10.5px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px 8px}
+.cons-nav{display:flex;flex-direction:column;flex:1;gap:2px}
+.cons-nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 8px;border-radius:var(--radius-sm);color:var(--ax-text-2);font-size:13.5px;border-left:2px solid transparent}
+.cons-nav button .ic{width:16px;text-align:center;font-size:13px}
+.cons-nav button:hover{background:var(--ax-surface-1);color:var(--ax-text-1)}
 .cons-nav button.on{background:var(--ax-accent-subtle);border-left-color:var(--ax-accent);color:var(--ax-text-1)}
 .cons-nav .sep{height:1px;background:var(--ax-border-subtle);margin:12px 4px}
 .cons-nav .foot{margin-top:auto;padding:10px 12px;font:11px var(--font-mono);color:var(--ax-text-3);line-height:1.7}
-.cons-content{flex:1;min-width:0;max-width:1100px;margin:0 auto;width:100%;overflow-y:auto;padding:20px 24px}
-.cons-content h2{margin:0 0 4px;font:700 24px var(--font-heading)}
+.cons-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.cons-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 32px;background:rgba(4,6,12,.92);border-bottom:1px solid var(--ax-border-subtle)}
+.cons-top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ax-accent),var(--ax-accent-2),transparent);background-size:200% 100%;animation:signalSlide 8s linear infinite;opacity:.55}
+@keyframes signalSlide{from{background-position:0% 0}to{background-position:200% 0}}
+.cons-menu-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--radius-md);background:var(--ax-surface-2);color:var(--ax-text-1);border:1px solid var(--ax-border);font-size:16px;cursor:pointer}
+.cons-crumbs{color:var(--ax-text-3);font:12px var(--font-mono)}
+.cons-crumbs b{color:var(--ax-text-2);font-weight:400}
+.cons-meta{display:flex;gap:8px;align-items:center}
+.cons-meta .mono{font-size:12px;color:var(--ax-text-2)}
+.cons-meta select{background:var(--ax-surface-2);color:var(--ax-text-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:7px 10px;font:600 12.5px var(--font-sans)}
+.cons-badge{border:1px solid var(--ax-border);border-radius:var(--radius-full);padding:2px 12px;color:var(--ax-text-2);font:11px var(--font-mono);white-space:nowrap}
+.cons-badge.dot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ax-success);margin-right:6px;vertical-align:1px;animation:pulseDot 2.4s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.45}}
+.cons-scrim{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55)}
+.cons-content{flex:1;min-width:0;overflow-y:auto;padding:32px;max-width:1024px;width:100%;margin:0 auto}
+.cons-content h2{margin:0 0 4px;font:700 28px var(--font-heading)}
 .cons-content .lede{color:var(--ax-text-2);margin:0 0 18px;max-width:72ch}
-.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .kpi{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:14px 16px}
 .kpi h3{margin:0 0 6px;font:700 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3)}
 .kpi .big{font:700 26px var(--font-heading)}
@@ -249,7 +270,17 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .role-tag.admin{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
 .role-tag.operator{color:var(--ax-warning);border-color:rgba(245,158,11,.4)}
 .role-tag.viewer{color:var(--ax-text-2)}
-@media (max-width:760px){ .nav{display:none} #mainWin{width:97vw;height:88vh} #flyout{width:min(420px,94vw)} }
+@media (max-width:900px){
+  .nav{display:none} #mainWin{width:97vw;height:88vh} #flyout{width:min(420px,94vw)}
+  .cons-sidebar{position:absolute;inset:0 auto 0 0;z-index:30;width:280px;transform:translateX(-100%);transition:transform .2s ease}
+  #console.nav-open .cons-sidebar{transform:none}
+  #console.nav-open .cons-scrim{display:block}
+  .cons-menu-btn{display:inline-flex}
+  .cons-top{padding:12px 16px;gap:8px;flex-wrap:wrap}
+  .cons-meta .badge-last,.cons-meta .cons-identity,.cons-meta .cons-badge.dot{display:none}
+  .cons-content{padding:20px}
+}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important} }
 </style>
 </head>
 <body>
@@ -354,21 +385,33 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 
 <!-- ================= FULL-SCREEN ADMIN CONSOLE ================= -->
 <section id="console" class="hidden" aria-label="Aetherin management console">
-  <div class="cons-top">
-    <img src="../assets/brand/aetherin-crest.svg" alt="">
-    <div class="t">Aetherin<small>management console · full screen</small></div>
-    <span class="mono" id="consMode">demo</span>
-    <span style="margin-left:auto" class="mono">Signed in as <b id="consUser">Local operator</b> <span class="role-tag admin" id="consRoleTag">admin</span></span>
-    <label class="mut" style="font-size:12.5px">Role
-      <select id="consRoleSel">
-        <option value="admin">Admin</option>
-        <option value="operator">Operator</option>
-        <option value="viewer">Viewer</option>
-      </select></label>
-    <button class="btn sm" id="consClose">✕ Close</button>
-  </div>
-  <div class="cons-body">
+  <div class="cons-scrim" id="consScrim"></div>
+  <aside class="cons-sidebar">
+    <div class="cons-brand">
+      <img src="../assets/brand/aetherin-crest.svg" alt="">
+      <div><div class="name">Aetherin</div><div class="sub">console · 2026-12-24</div></div>
+    </div>
+    <input id="consFilter" class="cons-search" type="search" placeholder="Filter console…" autocomplete="off">
+    <div class="cons-group-title">Console</div>
     <nav class="cons-nav" id="consNav"></nav>
+  </aside>
+  <div class="cons-main">
+    <div class="cons-top">
+      <button class="cons-menu-btn" id="consMenuBtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <div class="cons-crumbs">Aetherin / <b id="consCrumb">Overview</b></div>
+      <div class="cons-meta">
+        <span class="cons-badge dot" id="consModeBadge">demo</span>
+        <span class="cons-badge badge-last">Local only</span>
+        <span class="mono cons-identity">Signed in as <b>Local operator</b> <span class="role-tag admin" id="consRoleTag">admin</span></span>
+        <label class="mut" style="font-size:12.5px">Role
+          <select id="consRoleSel">
+            <option value="admin">Admin</option>
+            <option value="operator">Operator</option>
+            <option value="viewer">Viewer</option>
+          </select></label>
+        <button class="btn sm" id="consClose">✕ Close</button>
+      </div>
+    </div>
     <div class="cons-content" id="consContent"></div>
   </div>
 </section>
@@ -1288,7 +1331,7 @@ $("#ovSend").addEventListener("click", submitOverlay);
 $("#ovInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOverlay(); });
 overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape"){ if (!overlay.classList.contains("hidden")) closeOverlay(); else $("#flyout").classList.add("hidden"); }
+  if (e.key === "Escape"){ if (!overlay.classList.contains("hidden")) closeOverlay(); else if (!$("#console").classList.contains("hidden")) closeConsole(); else $("#flyout").classList.add("hidden"); }
 });
 
 /* ---------- full-screen admin console ---------- */
@@ -1314,17 +1357,21 @@ const lock = (cond, title) => cond ? "" : `disabled title="${esc(title || "Requi
 let consSection = "overview";
 function openConsole(){
   $("#console").classList.remove("hidden");
+  $("#console").classList.remove("nav-open");
   $("#consRoleSel").value = stateAdmin.role;
   renderConsoleNav(); renderConsole();
 }
-function closeConsole(){ $("#console").classList.add("hidden"); }
+function closeConsole(){ $("#console").classList.add("hidden"); $("#console").classList.remove("nav-open"); }
 function renderConsoleNav(){
   $("#consNav").innerHTML = CONS_SECTIONS.map(([id, ic, label]) =>
     `<button data-cons="${id}" class="${id === consSection ? "on" : ""}"><span class="ic">${ic}</span>${label}</button>`).join("") +
     `<div class="sep"></div><div class="foot">Aetherin 0.1.0 · llama.cpp bXXXX<br>Roles are a local demo gate.<br>Bridge ${state.live ? "connected" : "demo mode"}</div>`;
   $("#consRoleTag").textContent = stateAdmin.role;
   $("#consRoleTag").className = "role-tag " + stateAdmin.role;
-  $("#consMode").textContent = state.live ? "live" : "demo";
+  $("#consModeBadge").textContent = state.live ? "live" : "demo";
+  const cur = CONS_SECTIONS.find(s => s[0] === consSection);
+  if (cur) $("#consCrumb").textContent = cur[2];
+  $("#console").classList.remove("nav-open"); // mobile off-canvas closes on navigation
 }
 function switchConsole(id){ consSection = id; renderConsoleNav(); renderConsole(); }
 document.addEventListener("click", e => {
@@ -1339,6 +1386,17 @@ $("#consRoleSel").addEventListener("change", e => {
 });
 $("#consoleBtn").addEventListener("click", openConsole);
 $("#consClose").addEventListener("click", closeConsole);
+$("#consMenuBtn").addEventListener("click", () => {
+  const open = $("#console").classList.toggle("nav-open");
+  $("#consMenuBtn").setAttribute("aria-expanded", String(open));
+});
+$("#consScrim").addEventListener("click", () => $("#console").classList.remove("nav-open"));
+$("#consFilter").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("#consNav button[data-cons]").forEach(b => {
+    b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});
 
 async function consAction(act, d){
   if (act === "load" || act === "stop"){

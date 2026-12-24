@@ -37,27 +37,47 @@ a{color:var(--ax-accent);text-decoration:none} a:hover{text-decoration:underline
 .mono{font-family:var(--font-mono)} .mut{color:var(--ax-text-2)}
 .dummy-bar{display:flex;align-items:center;gap:10px;padding:8px 18px;background:var(--ax-warning);color:#1A1200;font:700 12px var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
 .dummy-bar .grow{margin-left:auto;font-weight:400;text-transform:none;letter-spacing:0}
-.topbar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--ax-border-subtle);background:var(--ax-surface-1)}
-.topbar img{width:26px;height:26px}
-.topbar .t{font:700 16px var(--font-heading);letter-spacing:.06em;text-transform:uppercase}
-.topbar .t small{display:block;font:400 11px var(--font-mono);letter-spacing:0;text-transform:none;color:var(--ax-text-3)}
-.topbar .spacer{margin-left:auto;display:flex;align-items:center;gap:12px}
-.topbar select{background:var(--ax-surface-2);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:7px 10px;font:600 12.5px var(--font-sans)}
-.topbar .clock{font-family:var(--font-mono);font-size:13px;color:var(--ax-text-2)}
 .role-tag{font:700 11px var(--font-mono);padding:2px 8px;border-radius:var(--radius-full);border:1px solid var(--ax-border)}
 .role-tag.admin{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
 .role-tag.operator{color:var(--ax-warning);border-color:rgba(245,158,11,.4)}
 .role-tag.viewer{color:var(--ax-text-2)}
-.layout{display:flex;min-height:calc(100vh - 90px)}
-nav.side{width:220px;flex:none;padding:14px 10px;border-right:1px solid var(--ax-border-subtle);display:flex;flex-direction:column;gap:2px}
-nav.side button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:var(--radius-md);color:var(--ax-text-2);font-size:14px;border-left:2px solid transparent}
-nav.side button:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+/* Docs shell, adapted (see assets/css/aetherin.css): sidebar + sticky
+   topbar + centered content, full-viewport page. Dummy-only chrome kept:
+   warning bar on top, footer at the bottom. */
+.layout{display:flex;min-height:calc(100vh - 90px);position:relative}
+.sidebar{width:264px;flex:none;display:flex;flex-direction:column;overflow-y:auto;padding:20px 16px;background:var(--ax-bg-subtle);border-right:1px solid var(--ax-border-subtle)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.brand img{width:38px;height:42px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(56,232,255,.35)) drop-shadow(0 0 18px rgba(139,107,255,.25))}
+.brand .name{font:700 19px/1 var(--font-heading);letter-spacing:.04em;text-transform:uppercase}
+.brand .sub{color:var(--ax-text-3);font:11px/1.4 var(--font-mono);margin-top:3px}
+.nav-search{width:100%;margin-bottom:16px;background:var(--ax-surface-1);color:var(--ax-text-1);border:1px solid var(--ax-border);border-radius:var(--radius-sm);padding:8px 12px;font:13px var(--font-sans);outline:none}
+.nav-search:focus{border-color:var(--ax-accent);box-shadow:0 0 0 3px var(--ax-accent-subtle)}
+.nav-group-title{color:var(--ax-text-3);font:700 10.5px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px 8px}
+nav.side{display:flex;flex-direction:column;flex:1;gap:2px}
+nav.side button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 8px;border-radius:var(--radius-sm);color:var(--ax-text-2);font-size:13.5px;border-left:2px solid transparent}
+nav.side button .ic{width:16px;text-align:center;font-size:13px}
+nav.side button:hover{background:var(--ax-surface-1);color:var(--ax-text-1)}
 nav.side button.on{background:var(--ax-accent-subtle);border-left-color:var(--ax-accent);color:var(--ax-text-1)}
+nav.side .sep{height:1px;background:var(--ax-border-subtle);margin:12px 4px}
 nav.side .foot{margin-top:auto;padding:10px 12px;font:11px var(--font-mono);color:var(--ax-text-3);line-height:1.7}
-main{flex:1;min-width:0;max-width:1100px;margin:0 auto;padding:20px 24px;overflow-y:auto}
-main h2{margin:0 0 4px;font:700 24px var(--font-heading)}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 32px;background:rgba(4,6,12,.92);border-bottom:1px solid var(--ax-border-subtle)}
+.topbar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ax-accent),var(--ax-accent-2),transparent);background-size:200% 100%;animation:signalSlide 8s linear infinite;opacity:.55}
+@keyframes signalSlide{from{background-position:0% 0}to{background-position:200% 0}}
+.menu-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--radius-md);background:var(--ax-surface-2);color:var(--ax-text-1);border:1px solid var(--ax-border);font-size:16px;cursor:pointer}
+.crumbs{color:var(--ax-text-3);font:12px var(--font-mono)}
+.crumbs b{color:var(--ax-text-2);font-weight:400}
+.topbar .spacer{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar select{background:var(--ax-surface-2);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:7px 10px;font:600 12.5px var(--font-sans)}
+.topbar .clock{font-family:var(--font-mono);font-size:13px;color:var(--ax-text-2)}
+.badge{border:1px solid var(--ax-border);border-radius:var(--radius-full);padding:2px 12px;color:var(--ax-text-2);font:11px var(--font-mono);white-space:nowrap}
+.badge.dot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ax-success);margin-right:6px;vertical-align:1px;animation:pulseDot 2.4s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.45}}
+.scrim{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55)}
+main{flex:1;min-width:0;max-width:1024px;width:100%;margin:0 auto;padding:32px;overflow-y:auto}
+main h2{margin:0 0 4px;font:700 28px var(--font-heading)}
 .lede{color:var(--ax-text-2);margin:0 0 18px;max-width:72ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .kpi{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:14px 16px}
 .kpi h3{margin:0 0 6px;font:700 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3)}
 .kpi .big{font:700 26px var(--font-heading)}
@@ -82,33 +102,86 @@ td:first-child{color:var(--ax-text-1)}
 .chip.cy{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
 .progress{height:6px;border-radius:var(--radius-full);background:var(--ax-surface-3);overflow:hidden;min-width:110px}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--ax-accent),var(--ax-accent-2));width:0;transition:width .3s}
+.empty{border:1px dashed var(--ax-border-strong);border-radius:var(--radius-lg);padding:28px 20px;text-align:center;background:var(--ax-surface-1)}
+.empty .t{font:700 16px var(--font-heading);margin-bottom:6px}
+.empty p{color:var(--ax-text-2);margin:0 0 14px}
+.kpi .sub{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-3);margin-top:2px}
+.kpi .trend{font:600 12px var(--font-mono);color:var(--ax-success)}
+.kpi .trend.bad{color:var(--ax-warning)}
+.spark{display:flex;align-items:flex-end;gap:3px;height:36px;margin-top:10px}
+.spark i{flex:1;background:linear-gradient(180deg,var(--ax-accent),var(--ax-accent-2));border-radius:2px 2px 0 0;min-height:4px}
+.spark i.off{background:var(--ax-surface-3)}
+.logbox{background:#04060C;border:1px solid var(--ax-border-subtle);border-radius:var(--radius-md);padding:12px 14px;font:12px/1.7 var(--font-mono);color:var(--ax-text-2);overflow-x:auto;white-space:pre}
+.logbox .ok{color:var(--ax-success)} .logbox .warn{color:var(--ax-warning)} .logbox .dim{color:var(--ax-text-3)}
+.user-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ax-border-subtle)}
+.user-row:last-child{border-bottom:0}
+.avatar{width:34px;height:34px;flex:none;border-radius:var(--radius-md);display:grid;place-items:center;font:700 13px var(--font-heading);background:linear-gradient(135deg,var(--ax-surface-3),var(--ax-surface-2));border:1px solid var(--ax-border);color:var(--ax-accent)}
+.user-row .who{flex:1;min-width:0}
+.user-row .who b{display:block;font-size:14px}
+.user-row .who span{font:11.5px var(--font-mono);color:var(--ax-text-3)}
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filterbar button{padding:6px 12px;border-radius:var(--radius-full);border:1px solid var(--ax-border);font-size:12.5px;font-weight:600;color:var(--ax-text-2)}
+.filterbar button.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent);color:var(--ax-text-1)}
+.filterbar input{flex:1;min-width:180px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:8px 12px;outline:none}
+.filterbar input:focus{border-color:var(--ax-accent)}
+.toggle{position:relative;width:44px;height:24px;flex:none;border-radius:var(--radius-full);background:var(--ax-surface-3);border:1px solid var(--ax-border)}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ax-text-2);transition:left .15s,background .15s}
+.toggle.on{background:var(--ax-accent-subtle);border-color:var(--ax-accent)}
+.toggle.on::after{left:22px;background:var(--ax-accent)}
+.toggle[disabled]{opacity:.45;cursor:not-allowed}
+.setrow{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--ax-border-subtle)}
+.setrow:last-child{border-bottom:0}
+.setrow .lbl{flex:1;min-width:0}
+.setrow .lbl b{display:block;font-size:14px}
+.setrow .lbl span{font-size:12.5px;color:var(--ax-text-2)}
 input[type="number"],input[type="text"]{background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)}
 input[disabled]{opacity:.45;cursor:not-allowed}
 footer{padding:14px 18px;border-top:1px solid var(--ax-border-subtle);font:11.5px var(--font-mono);color:var(--ax-text-3);display:flex;gap:16px;flex-wrap:wrap}
-@media (max-width:760px){ nav.side{display:none} main{padding:16px} }
+@media (max-width:900px){
+  .sidebar{position:absolute;inset:0 auto 0 0;z-index:30;width:280px;transform:translateX(-100%);transition:transform .2s ease}
+  body.nav-open .sidebar{transform:none}
+  body.nav-open .scrim{display:block}
+  .menu-btn{display:inline-flex}
+  .topbar{padding:12px 16px;gap:8px;flex-wrap:wrap}
+  .topbar .badge-last,.topbar .badge.dot,.topbar .identity{display:none}
+  main{padding:20px}
+}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important} }
 </style>
 </head>
 <body>
 <div class="dummy-bar">⚠ Dummy page — fake data, no backend <span class="grow">Real prototype: <a href="./index.html" style="color:#1A1200;text-decoration:underline">prototype/index.html</a> · live via bridge :8903</span></div>
 
-<header class="topbar">
-  <img src="../assets/brand/aetherin-crest.svg" alt="">
-  <div class="t">Aetherin<small>dummy preview · management console</small></div>
-  <div class="spacer">
-    <span class="mono" style="font-size:12px">Signed in as <b>Local operator</b> <span class="role-tag admin" id="roleTag">admin</span></span>
-    <label class="mut" style="font-size:12.5px">Role
-      <select id="roleSel">
-        <option value="admin">Admin</option>
-        <option value="operator">Operator</option>
-        <option value="viewer">Viewer</option>
-      </select></label>
-    <span class="clock" id="clock">--:--</span>
-  </div>
-</header>
-
 <div class="layout">
-  <nav class="side" id="sideNav"></nav>
-  <main id="main"></main>
+  <div class="scrim" id="scrim"></div>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="../assets/brand/aetherin-crest.svg" alt="">
+      <div><div class="name">Aetherin</div><div class="sub">dummy · 2026-12-24</div></div>
+    </div>
+    <input id="navfilter" class="nav-search" type="search" placeholder="Filter console…" autocomplete="off">
+    <div class="nav-group-title">Console</div>
+    <nav class="side" id="sideNav"></nav>
+  </aside>
+  <div class="main-col">
+    <header class="topbar">
+      <button class="menu-btn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <div class="crumbs">Aetherin / <b id="crumb">Overview</b></div>
+      <div class="spacer">
+        <span class="badge dot">dummy</span>
+        <span class="badge badge-last">Local only</span>
+        <span class="mono identity" style="font-size:12px">Signed in as <b>Local operator</b> <span class="role-tag admin" id="roleTag">admin</span></span>
+        <label class="mut" style="font-size:12.5px">Role
+          <select id="roleSel">
+            <option value="admin">Admin</option>
+            <option value="operator">Operator</option>
+            <option value="viewer">Viewer</option>
+          </select></label>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
 </div>
 
 <footer>
@@ -129,13 +202,28 @@ const SECTIONS = [
 const state = {
   role: "admin",
   section: "overview",
+  modelFilter: "all",
+  modelQuery: "",
+  auditFilter: "all",
   models: [
-    { id: "qwopus-9b", name: "Qwopus 9B Coder", role: "big", params: "9B · Q5_K_M", size: "5.6 GB", vram: "6.1 GB", loaded: true, progress: null },
-    { id: "lfm-1.2b", name: "LFM 1.2B", role: "router", params: "1.2B · Q8_0", size: "1.3 GB", vram: "1.4 GB", loaded: true, progress: null },
-    { id: "qwen2.5-7b", name: "Qwen2.5 7B Instruct", role: "big", params: "7B · Q4_K_M", size: "4.7 GB", vram: "5.2 GB", loaded: false, progress: null },
-    { id: "gemma-3-4b", name: "Gemma 3 4B", role: "big", params: "4B · Q4_K_M", size: "2.6 GB", vram: "3.1 GB", loaded: false, progress: null }
+    { id: "qwopus-9b", name: "Qwopus 9B Coder", role: "big", params: "9B · Q5_K_M", size: "5.6 GB", vram: "6.1 GB", ctx: "8192", tok: 92, loaded: true, progress: null },
+    { id: "lfm-1.2b", name: "LFM 1.2B", role: "router", params: "1.2B · Q8_0", size: "1.3 GB", vram: "1.4 GB", ctx: "4096", tok: 210, loaded: true, progress: null },
+    { id: "qwen2.5-7b", name: "Qwen2.5 7B Instruct", role: "big", params: "7B · Q4_K_M", size: "4.7 GB", vram: "5.2 GB", ctx: "32768", tok: 118, loaded: false, progress: null },
+    { id: "gemma-3-4b", name: "Gemma 3 4B", role: "big", params: "4B · Q4_K_M", size: "2.6 GB", vram: "3.1 GB", ctx: "131072", tok: 84, loaded: false, progress: null },
+    { id: "deepseek-r1-14b", name: "DeepSeek R1 14B", role: "big", params: "14B · Q4_K_M", size: "9.1 GB", vram: "10.4 GB", ctx: "32768", tok: 41, loaded: false, progress: null }
   ],
-  settings: { allowCloud: false, temperature: 0.3, classifier: true, forcedKeywords: true, autostart: true },
+  users: [
+    { name: "Local operator", sub: "this machine · default admin", role: "admin" },
+    { name: "Fleet worker A", sub: "dGPU · LAN peer · offline", role: "operator" },
+    { name: "Phone worker", sub: "PocketFleet worker · unregistered", role: "operator" },
+    { name: "Guest viewer", sub: "read-only demo identity", role: "viewer" }
+  ],
+  processes: [
+    { name: "bridge (serve.py)", port: ":8903", state: "down", detail: "not started — dummy" },
+    { name: "llama-server (router)", port: ":9931", state: "down", detail: "models-max 2 · ctx 8192 · jinja" },
+    { name: "service supervisor", port: "—", state: "stopped", detail: "Scheduled Task Aetherin-Bridge" }
+  ],
+  settings: { allowCloud: false, temperature: 0.3, classifier: true, forcedKeywords: true, autostart: true, routeMode: "Single", maxHistory: 40 },
   audit: [
     { t: new Date(Date.now() - 1000 * 60 * 12).toISOString(), role: "admin", action: "service.start-all", detail: "big + router" },
     { t: new Date(Date.now() - 1000 * 60 * 11).toISOString(), role: "admin", action: "model.load", detail: "qwopus-9b" },
@@ -155,10 +243,13 @@ function audit(action, detail = "") {
 }
 function renderNav() {
   $("#sideNav").innerHTML = SECTIONS.map(([id, ic, label]) =>
-    `<button data-sec="${id}" class="${id === state.section ? "on" : ""}"><span>${ic}</span>${label}</button>`).join("") +
-    `<div class="foot">DUMMY PREVIEW<br>fake data · no backend<br>resets on reload</div>`;
+    `<button data-sec="${id}" class="${id === state.section ? "on" : ""}"><span class="ic">${ic}</span>${label}</button>`).join("") +
+    `<div class="sep"></div><div class="foot">DUMMY PREVIEW<br>fake data · no backend<br>resets on reload</div>`;
   $("#roleTag").textContent = state.role;
   $("#roleTag").className = "role-tag " + state.role;
+  const cur = SECTIONS.find(s => s[0] === state.section);
+  if (cur) $("#crumb").textContent = cur[2];
+  document.body.classList.remove("nav-open"); // mobile off-canvas closes on navigation
 }
 function switchSection(id) { state.section = id; renderNav(); render(); }
 
@@ -181,74 +272,126 @@ async function startAll() {
   }
 }
 function stopAll() { audit("service.stop-all", state.models.filter(m => m.loaded).map(m => m.id).join(", ")); state.models.forEach(m => m.loaded = false); render(); }
+function spark(values, max) {
+  return `<div class="spark" aria-hidden="true">${values.map(v => `<i class="${v === 0 ? "off" : ""}" style="height:${v === 0 ? 4 : Math.max(12, Math.round((v / max) * 100))}%"></i>`).join("")}</div>`;
+}
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
 function render() {
   const c = $("#main");
   if (state.section === "overview") {
     const p = primary();
+    const l = loaded();
+    const vramUsed = l.reduce((s, m) => s + parseFloat(m.vram) || 0, 0);
+    const tokMax = Math.max(...state.models.map(m => m.tok || 0), 1);
     c.innerHTML = `<h2>Overview</h2><p class="lede">Machine, server, and routing at a glance. Dummy values — nothing is measured.</p>
       <div class="grid">
-        <div class="kpi"><h3>Server</h3><div class="big">dummy</div><p>bridge :8903 → llama-server :9931 (not connected)</p></div>
-        <div class="kpi"><h3>Loaded</h3><div class="big">${loaded().length} / ${state.models.length}</div><p>${loaded().map(m => esc(m.name)).join(" + ") || "nothing loaded"}</p></div>
-        <div class="kpi"><h3>Primary</h3><div class="big">${p ? esc(p.name) : "—"}</div><p>${p ? esc(p.role) + " · " + esc(p.params) : "load a model to chat"}</p></div>
-        <div class="kpi"><h3>Role</h3><div class="big">${esc(state.role)}</div><p>local demo gate — not authentication</p></div>
+        <div class="kpi"><h3>Server</h3><div class="big">${state.live ? "connected" : "dummy"}</div><p>bridge :8903 → llama-server :9931</p><div class="sub">router · models-max 2 · ctx 8192</div></div>
+        <div class="kpi"><h3>Loaded</h3><div class="big">${l.length} / ${state.models.length}</div><p>${l.map(m => esc(m.name)).join(" + ") || "nothing loaded"}</p>
+          <div class="spark" aria-hidden="true">${state.models.map(m => `<i class="${m.loaded ? "" : "off"}" style="height:${m.loaded ? Math.max(18, Math.round((parseFloat(m.vram) || 1) / 12 * 100)) : 4}%"></i>`).join("")}</div></div>
+        <div class="kpi"><h3>Primary</h3><div class="big">${p ? esc(p.name) : "—"}</div><p>${p ? esc(p.role) + " · " + esc(p.params) + " · " + esc(p.ctx) + " ctx" : "load a model to chat"}</p>
+          ${p ? `<div class="trend">${p.tok} tok/s (dummy)</div>` : ""}</div>
+        <div class="kpi"><h3>VRAM</h3><div class="big">${vramUsed.toFixed(1)} GB</div><p>used by loaded models</p><div class="trend ${vramUsed > 10 ? "bad" : ""}">${vramUsed > 10 ? "tight" : "headroom"} on 12 GB</div></div>
       </div>
-      <div class="panel" style="margin-top:14px"><h3>Quick actions</h3>
+      <div class="panel" style="margin-top:14px"><h3>Throughput (dummy, last 14 samples)</h3>
+        ${spark([62, 78, 70, 88, 92, 84, 0, 96, 90, 74, 88, 92, 86, 92], 100)}
+        <p class="mut" style="margin-top:8px">92 tok/s on the primary · router handles short turns · gap = probe window</p></div>
+      <div class="panel"><h3>Quick actions</h3>
         <div class="row">
           <button class="btn primary" data-act="start-all" ${lock(canOperate())}>Start all</button>
           <button class="btn danger" data-act="stop-all" ${lock(canOperate())}>Stop all</button>
           <button class="btn" data-act="probe">Re-probe service</button>
         </div>
-        <p class="mut" style="margin-top:10px">Last probe: ${state.lastProbe ? esc(state.lastProbe) : "never"}</p></div>`;
+        <p class="mut" style="margin-top:10px">Last probe: ${state.lastProbe ? esc(state.lastProbe) : "never"}</p></div>
+      ${!l.length ? `<div class="empty" style="margin-top:14px"><div class="t">No models loaded</div><p>Chat, Quick chat, and benchmarks need a model. Start the recommended pair or load one from Models.</p><button class="btn primary" data-act="start-all" ${lock(canOperate())}>Start all</button></div>` : ""}`;
   } else if (state.section === "models") {
+    const q = state.modelQuery.toLowerCase();
+    const rows = state.models.filter(m =>
+      (state.modelFilter === "all" || (state.modelFilter === "loaded" ? m.loaded : !m.loaded)) &&
+      (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+    const tokMax = Math.max(...state.models.map(m => m.tok || 0), 1);
     c.innerHTML = `<h2>Models</h2><p class="lede">Dummy catalog. Load animates locally; nothing is downloaded.</p>
-      <table><thead><tr><th>Model</th><th>Role</th><th>Params</th><th>Size</th><th>VRAM</th><th>Status</th><th></th></tr></thead><tbody>
-      ${state.models.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role === "big" ? "cy" : ""}">${esc(m.role)}</span></td>
-        <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram)}</td>
+      <div class="filterbar" role="group" aria-label="Filter models">
+        ${[["all", "All"], ["loaded", "Loaded"], ["installed", "Installed"]].map(([id, l]) => `<button data-model-filter="${id}" class="${state.modelFilter === id ? "on" : ""}">${l}</button>`).join("")}
+        <input type="text" id="modelSearch" placeholder="Search models…" value="${esc(state.modelQuery)}" autocomplete="off">
+      </div>
+      ${rows.length ? `<table><thead><tr><th>Model</th><th>Role</th><th>Params</th><th>Size</th><th>VRAM</th><th>Ctx</th><th>tok/s</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rows.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role === "big" ? "cy" : ""}">${esc(m.role)}</span></td>
+        <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram)}</td><td class="mono">${esc(m.ctx)}</td>
+        <td><div class="row" style="gap:6px"><span class="mono">${m.tok}</span><span style="width:64px"><span class="progress" style="display:block"><i style="width:${Math.round((m.tok / tokMax) * 100)}%"></i></span></span></td>
         <td>${m.progress != null ? `<div class="progress"><i style="width:${m.progress}%"></i></div>` : m.loaded ? '<span class="chip ok">loaded</span>' : '<span class="chip">installed</span>'}</td>
         <td>${m.loaded ? `<button class="btn sm" data-act="stop" data-id="${m.id}" ${lock(canOperate())}>Stop</button>` : `<button class="btn sm primary" data-act="load" data-id="${m.id}" ${lock(canOperate())}>Load</button>`}</td></tr>`).join("")}
-      </tbody></table>`;
+      </tbody></table>` : `<div class="empty"><div class="t">No models match</div><p>Try a different search or filter. The catalog is dummy — 5 models in this preview.</p><button class="btn" data-act="clear-models">Clear filters</button></div>`}`;
   } else if (state.section === "service") {
-    c.innerHTML = `<h2>Service</h2><p class="lede">Bridge and llama-server health — simulated.</p>
-      <div class="panel"><h3>Status</h3>
-        <div class="row"><span class="mono" id="probeLine">${state.lastProbe ? "last probe " + esc(state.lastProbe) + " · bridge ○ down · llama ○ down (dummy)" : "not probed yet"}</span>
-        <button class="btn sm" data-act="probe">Re-probe</button></div>
-        <p class="mut" style="margin-top:10px">bridge :8903 · llama-server :9931 · router mode · models-max 2 · ctx 8192 · jinja</p></div>
+    c.innerHTML = `<h2>Service</h2><p class="lede">Bridge and llama-server health — simulated. Probing is fake; nothing is started.</p>
+      <div class="panel"><h3>Processes</h3>
+        <table><thead><tr><th>Process</th><th>Port</th><th>State</th><th>Detail</th></tr></thead><tbody>
+        ${state.processes.map(pr => `<tr><td><b>${esc(pr.name)}</b></td><td class="mono">${esc(pr.port)}</td><td><span class="chip ${pr.state === "down" ? "warn" : "ok"}">${esc(pr.state)}</span></td><td>${esc(pr.detail)}</td></tr>`).join("")}
+        </tbody></table>
+        <div class="row" style="margin-top:14px"><span class="mono" id="probeLine">${state.lastProbe ? "last probe " + esc(state.lastProbe) + " · bridge ○ down · llama ○ down (dummy)" : "not probed yet"}</span>
+        <button class="btn sm" data-act="probe">Re-probe</button></div></div>
       <div class="panel"><h3>Controls</h3>
         <div class="row"><button class="btn primary" data-act="start-all" ${lock(canOperate())}>Start all models</button>
-        <button class="btn danger" data-act="stop-all" ${lock(canOperate())}>Stop all models</button></div></div>`;
+        <button class="btn danger" data-act="stop-all" ${lock(canOperate())}>Stop all models</button></div></div>
+      <div class="panel"><h3>Recent log (dummy)</h3>
+        <div class="logbox"><span class="dim">[08:52:01]</span> bridge <span class="warn">○</span> not listening on :8903
+<span class="dim">[08:52:01]</span> llama-server <span class="warn">○</span> health check failed (connection refused)
+<span class="dim">[08:52:02]</span> <span class="ok">dummy preview</span> — no processes started by this page
+<span class="dim">[08:52:02]</span> tip: run <span class="ok">python prototype/backend/serve.py</span> for the real bridge</div></div>`;
   } else if (state.section === "users") {
     c.innerHTML = `<h2>Users &amp; Roles</h2><p class="lede">Local role gate for this page — not authentication. Roles only disable destructive controls in the UI.</p>
+      <div class="panel"><h3>People</h3>
+        ${state.users.map(u => `<div class="user-row"><span class="avatar">${esc(u.name.slice(0, 1))}</span>
+          <span class="who"><b>${esc(u.name)}</b><span>${esc(u.sub)}</span></span>
+          <span class="role-tag ${esc(u.role)}">${esc(u.role)}</span></div>`).join("")}
+        <p class="mut" style="margin-top:10px">Current role: <b>${esc(state.role)}</b>. Switch roles in the header to see the gates move.</p></div>
+      <div class="panel"><h3>Permissions</h3>
       <table><thead><tr><th>Role</th><th>Load / stop</th><th>Global settings</th><th>Audit purge</th></tr></thead><tbody>
         <tr><td><span class="role-tag admin">admin</span></td><td>yes</td><td>yes</td><td>yes</td></tr>
         <tr><td><span class="role-tag operator">operator</span></td><td>yes</td><td>no</td><td>no</td></tr>
         <tr><td><span class="role-tag viewer">viewer</span></td><td>no (read-only)</td><td>no</td><td>no</td></tr>
-      </tbody></table>
-      <p class="mut" style="margin-top:12px">Current role: <b>${esc(state.role)}</b>. Switch roles in the header to see the gates move.</p>`;
+      </tbody></table></div>`;
   } else if (state.section === "settings") {
+    const s = state.settings;
+    const tgl = (on, act, label, desc) => `<div class="setrow"><span class="lbl"><b>${label}</b><span>${desc}</span></span><button class="toggle ${on ? "on" : ""}" data-act="${act}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" ${lock(canAdmin())}></button></div>`;
     c.innerHTML = `<h2>Settings</h2><p class="lede">Dummy defaults. Changes stay in memory and reset on reload.</p>
       <div class="panel"><h3>Privacy</h3>
-        <div class="row"><span>Allow cloud models</span>
-        <button class="btn sm ${state.settings.allowCloud ? "primary" : ""}" data-act="toggle-cloud" ${lock(canAdmin())}>${state.settings.allowCloud ? "on" : "off"}</button>
-        <span class="mono mut">private never selects cloud</span></div></div>
+        ${tgl(s.allowCloud, "toggle-cloud", "Allow cloud models", "private never selects a cloud backend")}
+        <p class="mut" style="margin-top:8px">Keys would live server-side in the bridge <span class="mono">secrets</span> table — not implemented in this preview.</p></div>
       <div class="panel"><h3>Generation</h3>
-        <div class="row"><label>Temperature</label>
-        <input type="number" id="tempIn" min="0" max="2" step="0.1" value="${state.settings.temperature}" ${lock(canAdmin())}>
-        <button class="btn sm" data-act="set-temp" data-value="0.7" ${lock(canAdmin())}>Set 0.7</button>
-        <button class="btn sm" data-act="set-temp" data-value="0.3" ${lock(canAdmin())}>Set 0.3</button></div>
-        <p class="mut" style="margin-top:10px">Classifier: ${state.settings.classifier ? "on" : "off"} · Forced keywords: ${state.settings.forcedKeywords ? "on" : "off"} · Autostart: ${state.settings.autostart ? "on" : "off"}</p></div>`;
+        <div class="setrow"><span class="lbl"><b>Temperature</b><span>Sampling randomness, 0–2.</span></span>
+          <input type="number" id="tempIn" min="0" max="2" step="0.1" value="${s.temperature}" ${lock(canAdmin())}>
+          <button class="btn sm" data-act="set-temp" data-value="0.7" ${lock(canAdmin())}>Set 0.7</button>
+          <button class="btn sm" data-act="set-temp" data-value="0.3" ${lock(canAdmin())}>Set 0.3</button></div>
+        ${tgl(s.classifier, "toggle-classifier", "Classifier (LLM)", "Route via the loaded router model, else heuristic")}
+        ${tgl(s.forcedKeywords, "toggle-forced", "Forced keywords", "Code/chat keywords override the classifier")}
+        ${tgl(s.autostart, "toggle-autostart", "Autostart on login", "Start the bridge with the OS (demo only)")}</div>
+      <div class="panel"><h3>Routing</h3>
+        <div class="setrow"><span class="lbl"><b>Mode</b><span>Single = one model; Orchestration = big + router; Policy = per-prompt rules.</span></span>
+          <select id="routeModeSel" ${lock(canAdmin())}>${["Single", "Orchestration", "Policy"].map(m => `<option ${s.routeMode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+        <div class="setrow"><span class="lbl"><b>History cap</b><span>Messages kept per thread.</span></span>
+          <input type="number" id="histIn" min="4" max="200" step="2" value="${s.maxHistory}" ${lock(canAdmin())}></div></div>`;
   } else if (state.section === "audit") {
-    c.innerHTML = `<h2>Audit log</h2><p class="lede">Every action on this page, newest first. In-memory only.</p>
+    const rows = state.audit.filter(a => state.auditFilter === "all" || a.role === state.auditFilter);
+    c.innerHTML = `<h2>Audit log</h2><p class="lede">Every action on this page, newest first. In-memory only; capped at 200 entries.</p>
+      <div class="filterbar" role="group" aria-label="Filter audit by role">
+        ${[["all", "All roles"], ["admin", "Admin"], ["operator", "Operator"], ["viewer", "Viewer"]].map(([id, l]) => `<button data-audit-filter="${id}" class="${state.auditFilter === id ? "on" : ""}">${l}</button>`).join("")}
+      </div>
       <div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="export-audit">Export JSON</button>
       <button class="btn sm danger" data-act="purge-audit" ${lock(canAdmin())}>Purge log</button></div>
-      ${state.audit.length ? `<table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>
-        ${state.audit.map(a => `<tr><td class="mono">${esc(a.t)}</td><td><span class="role-tag ${esc(a.role)}">${esc(a.role)}</span></td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}
-        </tbody></table>` : `<p class="mut">No actions yet — switch roles, load a model, or change a setting.</p>`}`;
+      ${rows.length ? `<table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+        ${rows.map(a => `<tr><td class="mono">${fmtTime(a.t)}</td><td><span class="role-tag ${esc(a.role)}">${esc(a.role)}</span></td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}
+        </tbody></table>` : `<div class="empty"><div class="t">${state.audit.length ? "No entries for this role" : "Audit log is empty"}</div><p>${state.audit.length ? "Nothing was recorded under this role yet. Switch roles or act as that role, then reload this view." : "Actions you take here — switching roles, loading models, changing settings — will appear here."}</p><button class="btn" data-act="audit-sample">Add a sample entry</button></div>`}`;
   }
 }
 
 /* ---------- wiring ---------- */
 document.addEventListener("click", e => {
   const nav = e.target.closest("#sideNav button[data-sec]"); if (nav) { switchSection(nav.dataset.sec); return; }
+  const mf = e.target.closest("[data-model-filter]"); if (mf) { state.modelFilter = mf.dataset.modelFilter; render(); return; }
+  const af = e.target.closest("[data-audit-filter]"); if (af) { state.auditFilter = af.dataset.auditFilter; render(); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
   if (act === "load") loadModel(a.dataset.id);
@@ -257,14 +400,40 @@ document.addEventListener("click", e => {
   else if (act === "stop-all") stopAll();
   else if (act === "probe") { state.lastProbe = new Date().toLocaleTimeString(); audit("service.probe", "dummy — bridge/llama down"); render(); }
   else if (act === "toggle-cloud") { state.settings.allowCloud = !state.settings.allowCloud; audit("settings.allowCloud", "→ " + state.settings.allowCloud); render(); }
+  else if (act === "toggle-classifier") { state.settings.classifier = !state.settings.classifier; audit("settings.classifier", "→ " + state.settings.classifier); render(); }
+  else if (act === "toggle-forced") { state.settings.forcedKeywords = !state.settings.forcedKeywords; audit("settings.forcedKeywords", "→ " + state.settings.forcedKeywords); render(); }
+  else if (act === "toggle-autostart") { state.settings.autostart = !state.settings.autostart; audit("settings.autostart", "→ " + state.settings.autostart); render(); }
   else if (act === "set-temp") { state.settings.temperature = parseFloat(a.dataset.value); audit("settings.temperature", "→ " + a.dataset.value); render(); }
+  else if (act === "clear-models") { state.modelFilter = "all"; state.modelQuery = ""; render(); }
+  else if (act === "audit-sample") { audit("console.demo", "sample entry added by the empty state"); render(); }
   else if (act === "export-audit") {
     const blob = new Blob([JSON.stringify(state.audit, null, 2)], { type: "application/json" });
     const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "aetherin-dummy-audit.json"; link.click(); URL.revokeObjectURL(link.href);
   }
   else if (act === "purge-audit") { state.audit = []; audit("audit.purge", "log cleared"); render(); }
 });
+document.addEventListener("input", e => {
+  if (e.target.id === "modelSearch") { state.modelQuery = e.target.value; render(); const el = $("#modelSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (e.target.id === "tempIn") { state.settings.temperature = Math.min(2, Math.max(0, parseFloat(e.target.value) || 0.3)); }
+  if (e.target.id === "histIn") { state.settings.maxHistory = Math.min(200, Math.max(4, parseInt(e.target.value, 10) || 40)); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "routeModeSel") { state.settings.routeMode = e.target.value; audit("settings.routeMode", "→ " + e.target.value); render(); }
+});
 $("#roleSel").addEventListener("change", e => { state.role = e.target.value; audit("role.switch", "role → " + state.role); renderNav(); render(); });
+const menubtn = $("#menubtn"), scrim = $("#scrim");
+function setNav(open) {
+  document.body.classList.toggle("nav-open", open);
+  menubtn.setAttribute("aria-expanded", String(open));
+}
+menubtn.addEventListener("click", () => setNav(!document.body.classList.contains("nav-open")));
+scrim.addEventListener("click", () => setNav(false));
+$("#navfilter").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("#sideNav button[data-sec]").forEach(b => {
+    b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }, 1000);
 $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 renderNav(); render();
