@@ -114,6 +114,12 @@
           "Aetherin.Common": "[1.0.0, )"
         }
       },
+      "aetherin.fleet": {
+        "type": "Project",
+        "dependencies": {
+          "Aetherin.Common": "[1.0.0, )"
+        }
+      },
       "aetherin.huggingface": {
         "type": "Project",
         "dependencies": {
