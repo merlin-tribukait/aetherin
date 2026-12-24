@@ -219,12 +219,42 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
 .ov-foot input:focus{border-color:var(--ax-accent)}
 .ov-hint{padding:0 16px 14px;font:11.5px var(--font-mono);color:var(--ax-text-3)}
 .empty{color:var(--ax-text-3);font-size:13.5px}
+/* ---------- full-screen admin console ---------- */
+#console{position:fixed;inset:0 0 44px;z-index:80;display:flex;flex-direction:column;background:var(--ax-bg)}
+#console.hidden{display:none}
+.cons-top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--ax-border-subtle);background:var(--ax-surface-1)}
+.cons-top img{width:24px;height:24px}
+.cons-top .t{font:700 15px var(--font-heading);letter-spacing:.06em;text-transform:uppercase}
+.cons-top .t small{display:block;font:400 11px var(--font-mono);letter-spacing:0;text-transform:none;color:var(--ax-text-3)}
+.cons-top select{background:var(--ax-surface-2);color:var(--ax-text-1);border:1px solid var(--ax-border);border-radius:var(--radius-md);padding:7px 10px;font:600 12.5px var(--font-sans)}
+.cons-body{display:flex;flex:1;min-height:0}
+.cons-nav{width:220px;flex:none;padding:14px 10px;border-right:1px solid var(--ax-border-subtle);display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.cons-nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:var(--radius-md);color:var(--ax-text-2);font-size:14px;border-left:2px solid transparent}
+.cons-nav button:hover{background:var(--ax-surface-2);color:var(--ax-text-1)}
+.cons-nav button.on{background:var(--ax-accent-subtle);border-left-color:var(--ax-accent);color:var(--ax-text-1)}
+.cons-nav .sep{height:1px;background:var(--ax-border-subtle);margin:12px 4px}
+.cons-nav .foot{margin-top:auto;padding:10px 12px;font:11px var(--font-mono);color:var(--ax-text-3);line-height:1.7}
+.cons-content{flex:1;min-width:0;overflow-y:auto;padding:20px 24px}
+.cons-content h2{margin:0 0 4px;font:700 24px var(--font-heading)}
+.cons-content .lede{color:var(--ax-text-2);margin:0 0 18px;max-width:72ch}
+.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.kpi{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:14px 16px}
+.kpi h3{margin:0 0 6px;font:700 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ax-text-3)}
+.kpi .big{font:700 26px var(--font-heading)}
+.kpi p{margin:4px 0 0;color:var(--ax-text-2);font-size:13px}
+.panel{background:var(--ax-surface-1);border:1px solid var(--ax-border-subtle);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font:700 13px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-text-2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.role-tag{font:700 11px var(--font-mono);padding:2px 8px;border-radius:var(--radius-full);border:1px solid var(--ax-border)}
+.role-tag.admin{color:var(--ax-accent);border-color:rgba(56,232,255,.4)}
+.role-tag.operator{color:var(--ax-warning);border-color:rgba(245,158,11,.4)}
+.role-tag.viewer{color:var(--ax-text-2)}
 @media (max-width:760px){ .nav{display:none} #mainWin{width:97vw;height:88vh} #flyout{width:min(420px,94vw)} }
 </style>
 </head>
 <body>
 <div class="stage">
-  <div class="hint">Taskbar: AETHERIN → main window &nbsp;·&nbsp; Quick chat → overlay &nbsp;·&nbsp; tray icon → flyout &nbsp;·&nbsp; Esc dismiss &nbsp;·&nbsp; prototype — demo mode without the bridge</div>
+  <div class="hint">Taskbar: AETHERIN → main window &nbsp;·&nbsp; Console → full-screen admin &nbsp;·&nbsp; Quick chat → overlay &nbsp;·&nbsp; tray icon → flyout &nbsp;·&nbsp; Esc dismiss &nbsp;·&nbsp; prototype — demo mode without the bridge</div>
 
   <!-- ================= MAIN WINDOW ================= -->
   <section class="win" id="mainWin" aria-label="Aetherin main window">
@@ -322,8 +352,30 @@ td:first-child{color:var(--ax-text-1)} td.mono,th.mono{font-family:var(--font-mo
   </div>
 </div>
 
+<!-- ================= FULL-SCREEN ADMIN CONSOLE ================= -->
+<section id="console" class="hidden" aria-label="Aetherin management console">
+  <div class="cons-top">
+    <img src="../assets/brand/aetherin-crest.svg" alt="">
+    <div class="t">Aetherin<small>management console · full screen</small></div>
+    <span class="mono" id="consMode">demo</span>
+    <span style="margin-left:auto" class="mono">Signed in as <b id="consUser">Local operator</b> <span class="role-tag admin" id="consRoleTag">admin</span></span>
+    <label class="mut" style="font-size:12.5px">Role
+      <select id="consRoleSel">
+        <option value="admin">Admin</option>
+        <option value="operator">Operator</option>
+        <option value="viewer">Viewer</option>
+      </select></label>
+    <button class="btn sm" id="consClose">✕ Close</button>
+  </div>
+  <div class="cons-body">
+    <nav class="cons-nav" id="consNav"></nav>
+    <div class="cons-content" id="consContent"></div>
+  </div>
+</section>
+
 <div class="taskbar">
   <button class="tb-launch on" id="launchBtn"><img src="../assets/brand/aetherin-crest.svg" alt=""><span>Aetherin</span></button>
+  <button class="tb-quick" id="consoleBtn" title="Full-screen management console">▦ Console</button>
   <div class="tb-tray">
     <span class="mono" style="font-size:12px">▲ 2 services</span>
     <button class="tb-quick" id="quickBtn" title="Quick chat — spotlight overlay">⌨ Quick chat</button>
@@ -1238,6 +1290,145 @@ overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ if (!overlay.classList.contains("hidden")) closeOverlay(); else $("#flyout").classList.add("hidden"); }
 });
+
+/* ---------- full-screen admin console ---------- */
+// Roles gate destructive actions (load/stop/download, global settings,
+// audit purge) and hide them from lower roles. This is a local demo gate,
+// not authentication: the bridge is local-only, no server-side enforcement.
+const CONS_KEY = "aetherin.console.v1";
+const CONS_SECTIONS = [
+  ["overview", "▦", "Overview"], ["models", "▦", "Models"], ["service", "⬡", "Service"],
+  ["users", "◉", "Users & Roles"], ["settings", "⚙", "Settings"], ["audit", "☰", "Audit log"]
+];
+const stateAdmin = { role: "admin", audit: [] };
+try { const s = JSON.parse(localStorage.getItem(CONS_KEY) || "null"); if (s) { stateAdmin.role = s.role || "admin"; stateAdmin.audit = Array.isArray(s.audit) ? s.audit : []; } } catch {}
+function saveConsole(){ try { localStorage.setItem(CONS_KEY, JSON.stringify({ role: stateAdmin.role, audit: stateAdmin.audit })); } catch {} }
+function consAudit(action, detail){
+  stateAdmin.audit.unshift({ t: new Date().toISOString(), role: stateAdmin.role, action, detail });
+  stateAdmin.audit = stateAdmin.audit.slice(0, 200);
+  saveConsole();
+}
+const canAdmin = () => stateAdmin.role === "admin";
+const canOperate = () => stateAdmin.role !== "viewer";
+const lock = (cond, title) => cond ? "" : `disabled title="${esc(title || "Requires a higher role")}"`;
+let consSection = "overview";
+function openConsole(){
+  $("#console").classList.remove("hidden");
+  $("#consRoleSel").value = stateAdmin.role;
+  renderConsoleNav(); renderConsole();
+}
+function closeConsole(){ $("#console").classList.add("hidden"); }
+function renderConsoleNav(){
+  $("#consNav").innerHTML = CONS_SECTIONS.map(([id, ic, label]) =>
+    `<button data-cons="${id}" class="${id === consSection ? "on" : ""}"><span class="ic">${ic}</span>${label}</button>`).join("") +
+    `<div class="sep"></div><div class="foot">Aetherin 0.1.0 · llama.cpp bXXXX<br>Roles are a local demo gate.<br>Bridge ${state.live ? "connected" : "demo mode"}</div>`;
+  $("#consRoleTag").textContent = stateAdmin.role;
+  $("#consRoleTag").className = "role-tag " + stateAdmin.role;
+  $("#consMode").textContent = state.live ? "live" : "demo";
+}
+function switchConsole(id){ consSection = id; renderConsoleNav(); renderConsole(); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("#consNav button[data-cons]"); if (b) switchConsole(b.dataset.cons);
+  const a = e.target.closest("[data-cons-act]");
+  if (a){ consAction(a.dataset.consAct, a.dataset); }
+});
+$("#consRoleSel").addEventListener("change", e => {
+  stateAdmin.role = e.target.value;
+  consAudit("role.switch", "role → " + stateAdmin.role);
+  saveConsole(); renderConsoleNav(); renderConsole();
+});
+$("#consoleBtn").addEventListener("click", openConsole);
+$("#consClose").addEventListener("click", closeConsole);
+
+async function consAction(act, d){
+  if (act === "load" || act === "stop"){
+    if (!canOperate()) return;
+    const id = d.id;
+    if (act === "load") { consAudit("model.load", id); await loadModel(id); }
+    else { consAudit("model.stop", id); await unloadModel(id); }
+    renderConsole();
+  } else if (act === "refresh") { await refreshModels(); syncSurfaces(); renderConsole(); }
+  else if (act === "start-all") { consAudit("service.start-all", "big + router"); for (const role of ["big", "router"]){ const m = state.models.find(x => x.role === role && x.serverStatus !== "loaded" && x.serverStatus !== "loading"); if (m) await loadModel(m.id); } renderConsole(); }
+  else if (act === "stop-all") { consAudit("service.stop-all", state.loadedIds.join(", ")); for (const id of [...state.loadedIds]) await unloadModel(id); renderConsole(); }
+  else if (act === "refresh-service") { await syncServiceState(); renderConsole(); }
+  else if (act === "toggle-cloud") { if (!canAdmin()) return; state.settings.allowCloud = !state.settings.allowCloud; saveSettings(); consAudit("settings.allowCloud", "→ " + state.settings.allowCloud); renderConsole(); }
+  else if (act === "export-audit") {
+    const blob = new Blob([JSON.stringify(stateAdmin.audit, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "aetherin-audit.json"; a.click(); URL.revokeObjectURL(a.href);
+  }
+  else if (act === "purge-audit") { if (!canAdmin()) return; stateAdmin.audit = []; saveConsole(); consAudit("audit.purge", "log cleared"); renderConsole(); }
+  else if (act === "set-temp") { if (!canAdmin()) return; const v = Math.min(2, Math.max(0, parseFloat(d.value) || 0.3)); state.settings.temperature = v; saveSettings(); consAudit("settings.temperature", "→ " + v); renderConsole(); }
+}
+function renderConsole(){
+  const c = $("#consContent");
+  if (consSection === "overview"){
+    const lm = loadedModel();
+    c.innerHTML = `<h2>Overview</h2><p class="lede">Machine, server, and routing at a glance. ${state.live ? "Live data from the bridge." : "Demo mode — no bridge, showing demo models."}</p>
+      <div class="cons-grid">
+        <div class="kpi"><h3>Server</h3><div class="big">${state.live ? "connected" : "demo"}</div><p>bridge :8903 → llama-server :9931</p></div>
+        <div class="kpi"><h3>Loaded</h3><div class="big">${state.loadedIds.length}</div><p>${state.loadedIds.map(displayName).join(" + ") || "nothing loaded"}</p></div>
+        <div class="kpi"><h3>Primary</h3><div class="big">${lm ? esc(lm.name) : "—"}</div><p>${lm ? esc(lm.role) : "load a model to chat"}</p></div>
+        <div class="kpi"><h3>Mode</h3><div class="big">${state.live ? "live" : "demo"}</div><p>${state.live ? "llama-server router" : "canned replies, no backend"}</p></div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>Quick actions</h3>
+        <div class="row"><button class="btn primary" data-cons-act="start-all" ${lock(canOperate(), "Start all requires operator or admin")}>Start all</button>
+        <button class="btn danger" data-cons-act="stop-all" ${lock(canOperate(), "Stop all requires operator or admin")}>Stop all</button>
+        <button class="btn" data-cons-act="refresh">Refresh models</button></div>
+      </div>`;
+  } else if (consSection === "models"){
+    c.innerHTML = `<h2>Models</h2><p class="lede">Load and stop models. ${state.live ? "Server is source of truth." : "Demo: load animates locally."}</p>
+      <table><thead><tr><th>Model</th><th>Role</th><th>Params</th><th>Size</th><th>VRAM</th><th>Status</th><th></th></tr></thead><tbody>
+      ${state.models.map(m => `<tr><td><b>${esc(m.name)}</b></td><td><span class="chip ${m.role === "big" ? "cy" : ""}">${esc(m.role)}</span></td>
+        <td class="mono">${esc(m.params)}</td><td class="mono">${esc(m.size)}</td><td class="mono">${esc(m.vram || "—")}</td>
+        <td>${isLoaded(m) ? '<span class="chip ok">loaded</span>' : m.serverStatus === "loading" ? '<span class="chip warn">loading</span>' : '<span class="chip">installed</span>'}</td>
+        <td>${isLoaded(m) ? `<button class="btn sm" data-cons-act="stop" data-id="${m.id}" ${lock(canOperate())}>Stop</button>` : `<button class="btn sm primary" data-cons-act="load" data-id="${m.id}" ${lock(canOperate())}>Load</button>`}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="mut" style="margin-top:12px">Downloads: use the flyout Hub search (browser download flow, unchanged). ${canOperate() ? "" : "Viewer role is read-only."}</p>`;
+  } else if (consSection === "service"){
+    c.innerHTML = `<h2>Service</h2><p class="lede">Bridge and llama-server health. Supervisor state is polled from <span class="mono">/api/service</span>.</p>
+      <div class="panel"><h3>Status</h3>
+        <div class="row"><span id="consServiceLine" class="mono">probing…</span>
+        <button class="btn sm" data-cons-act="refresh-service">Re-probe</button></div>
+        <p class="mut" style="margin-top:10px">bridge :8903 · llama-server :9931 · router mode · models-max 2 · ctx 8192 · jinja</p></div>
+      <div class="panel"><h3>Controls</h3>
+        <div class="row"><button class="btn primary" data-cons-act="start-all" ${lock(canOperate())}>Start all models</button>
+        <button class="btn danger" data-cons-act="stop-all" ${lock(canOperate())}>Stop all models</button>
+        <button class="btn" data-cons-act="refresh">Refresh models</button></div></div>`;
+    syncServiceState();
+    setTimeout(() => {
+      const el = $("#serviceState");
+      const line = $("#consServiceLine");
+      if (line && el) line.textContent = el.textContent;
+    }, 150);
+  } else if (consSection === "users"){
+    c.innerHTML = `<h2>Users &amp; Roles</h2><p class="lede">Local role gate for this console — not authentication. The bridge is local-only; there are no accounts on the server. Roles only hide or disable destructive controls in this UI.</p>
+      <table><thead><tr><th>Role</th><th>Load / stop</th><th>Global settings</th><th>Audit purge</th></tr></thead><tbody>
+        <tr><td><span class="role-tag admin">admin</span></td><td>yes</td><td>yes</td><td>yes</td></tr>
+        <tr><td><span class="role-tag operator">operator</span></td><td>yes</td><td>no</td><td>no</td></tr>
+        <tr><td><span class="role-tag viewer">viewer</span></td><td>no (read-only)</td><td>no</td><td>no</td></tr>
+      </tbody></table>
+      <p class="mut" style="margin-top:12px">Current role: <b>${esc(stateAdmin.role)}</b>. Switch roles in the header to see the gates move.</p>`;
+  } else if (consSection === "settings"){
+    c.innerHTML = `<h2>Settings</h2><p class="lede">Global defaults. Persisted locally (<span class="mono">localStorage</span>); demo/live split unchanged. Global changes need the admin role.</p>
+      <div class="panel"><h3>Privacy</h3>
+        <div class="row"><span>Allow cloud models</span>
+        <button class="btn sm ${state.settings.allowCloud ? "primary" : ""}" data-cons-act="toggle-cloud" ${lock(canAdmin(), "allow_cloud is admin-only")}>${state.settings.allowCloud ? "on" : "off"}</button>
+        <span class="mono mut">private never selects cloud</span></div></div>
+      <div class="panel"><h3>Generation</h3>
+        <div class="row"><label>Temperature</label>
+        <input type="number" id="consTemp" min="0" max="2" step="0.1" value="${state.settings.temperature}" style="width:80px;background:var(--ax-surface-1);border:1px solid var(--ax-border);border-radius:6px;padding:5px 8px;color:var(--ax-text-1)" ${lock(canAdmin(), "Temperature is admin-only")}>
+        <button class="btn sm" data-cons-act="set-temp" data-value="0.7" ${lock(canAdmin())}>Set 0.7</button>
+        <button class="btn sm" data-cons-act="set-temp" data-value="0.3" ${lock(canAdmin())}>Set 0.3</button></div>
+        <p class="mut" style="margin-top:10px">Classifier: ${state.settings.classifier ? "on" : "off"} · Forced keywords: ${state.settings.forcedKeywords ? "on" : "off"} · Autostart: ${state.settings.autostart ? "on" : "off"}</p></div>`;
+  } else if (consSection === "audit"){
+    c.innerHTML = `<h2>Audit log</h2><p class="lede">Every console action, newest first. Stored locally (<span class="mono">${CONS_KEY}</span>), capped at 200 entries.</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn sm" data-cons-act="export-audit">Export JSON</button>
+      <button class="btn sm danger" data-cons-act="purge-audit" ${lock(canAdmin(), "Audit purge is admin-only")}>Purge log</button></div>
+      ${stateAdmin.audit.length ? `<table><thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+        ${stateAdmin.audit.map(a => `<tr><td class="mono">${esc(a.t)}</td><td><span class="role-tag ${esc(a.role)}">${esc(a.role)}</span></td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail || "")}</td></tr>`).join("")}
+        </tbody></table>` : `<p class="mut">No actions yet — switch roles, load a model, or change a setting.</p>`}`;
+  }
+}
 
 /* ---------- clock / boot ---------- */
 setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
